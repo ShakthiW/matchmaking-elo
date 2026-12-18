@@ -43,7 +43,7 @@ export async function proxy(request: NextRequest) {
 
   const hasSession = Boolean(effectiveAccess);
 
-  const protectedPaths = ["/onboarding", "/challenges/new", "/sessions/new"];
+  const protectedPaths = ["/onboarding", "/challenges/new", "/sessions/new", "/squads/new"];
   if (protectedPaths.some((p) => pathname.startsWith(p)) && !hasSession) {
     return NextResponse.redirect(new URL("/login", request.url));
   }

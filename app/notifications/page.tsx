@@ -39,7 +39,7 @@ async function NotificationsList() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground tabular-nums">
-          {data.unread_count} unread notifications
+          {data.unread_count} unread {data.unread_count === 1 ? "notification" : "notifications"}
         </p>
         {data.unread_count > 0 ? (
           <form action={markAllNotificationsReadAction}>

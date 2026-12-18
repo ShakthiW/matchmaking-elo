@@ -6,6 +6,7 @@ import { createSessionAction } from "@/lib/actions/matchmaking";
 import type { ActionState } from "@/lib/actions/identity";
 import type { PlayingArea } from "@/lib/auth/session";
 import type { Venue } from "@/lib/api/rally";
+import type { GroupListItem } from "@/lib/api/groups";
 
 const initialState: ActionState = {};
 
@@ -19,9 +20,13 @@ function defaultSessionTime() {
 export function SessionForm({
   areas,
   venues,
+  myGroups = [],
+  defaultGroupId = "",
 }: {
   areas: PlayingArea[];
   venues: Venue[];
+  myGroups?: GroupListItem[];
+  defaultGroupId?: string;
 }) {
   const [state, formAction, pending] = useActionState(
     createSessionAction,
@@ -191,6 +196,44 @@ export function SessionForm({
           >
             <option value="public">Public (Discoverable)</option>
             <option value="unlisted">Unlisted (WhatsApp link only)</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <label htmlFor="sess-recurrence" className="block text-xs font-medium">
+            Schedule recurrence
+          </label>
+          <select
+            id="sess-recurrence"
+            name="recurrence_rule"
+            defaultValue="none"
+            className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-court"
+          >
+            <option value="none">One-time session</option>
+            <option value="weekly">Weekly (spawn next week in 1 tap)</option>
+            <option value="biweekly">Every 2 weeks</option>
+            <option value="monthly">Monthly</option>
+          </select>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="sess-group" className="block text-xs font-medium">
+            Link saved squad <span className="text-muted-foreground">(notifies all members)</span>
+          </label>
+          <select
+            id="sess-group"
+            name="group_id"
+            defaultValue={defaultGroupId}
+            className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-court"
+          >
+            <option value="">No squad (standalone session)</option>
+            {myGroups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name} ({g.member_count} {g.member_count === 1 ? "member" : "members"})
+              </option>
+            ))}
           </select>
         </div>
       </div>

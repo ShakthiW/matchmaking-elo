@@ -11,12 +11,22 @@ import {
   Trophy,
   AlertCircle,
 } from "lucide-react";
+import { RatingChart } from "@/components/profile/rating-chart";
+import { getHomeDashboard } from "@/lib/api/leaderboards";
 import {
   getBackendHealth,
   getBadmintonConfig,
   getColomboVenues,
 } from "@/lib/api/rally";
 import { getCurrentSession } from "@/lib/auth/session";
+
+function formatSLTime(iso: string) {
+  return new Intl.DateTimeFormat("en-LK", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Colombo",
+  }).format(new Date(iso));
+}
 
 async function LiveSystemStatus() {
   const health = await getBackendHealth();
@@ -110,94 +120,204 @@ async function PilotSnapshotCards() {
   );
 }
 
-async function PlayerRatingHero() {
-  const session = await getCurrentSession();
-  const rating = session?.singles_rating;
-  const profile = session?.profile;
+async function PlayerDashboardHero() {
+  const [session, home] = await Promise.all([
+    getCurrentSession(),
+    getHomeDashboard(),
+  ]);
+
+  const rating = home?.rating ?? session?.singles_rating;
+  const profile = home?.profile ?? session?.profile;
+  const lifetimeDelta = (rating?.current_rating ?? 1200) - 1200;
+  const nextMatch = home?.next_match;
 
   return (
-    <div className="md:col-span-7 rounded-2xl border border-border bg-surface p-6 flex flex-col justify-between">
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-            <ShieldCheck className="h-3.5 w-3.5 text-court shrink-0" aria-hidden="true" />
-            <span className="capitalize">{rating?.status ?? "provisional"}</span> ·{" "}
-            {rating?.confirmed_matches ?? 0}/10 Ranked
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {profile ? `${profile.city} · Singles` : "Badminton Singles"}
-          </span>
-        </div>
+    <div className="space-y-4">
+      <section className="grid gap-4 md:grid-cols-12">
+        {/* Card 1: Current Rating + City & National Rank */}
+        <div className="md:col-span-7 rounded-2xl border border-border bg-surface p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-muted px-3 py-1 text-xs font-medium text-muted-foreground">
+                <ShieldCheck className="h-3.5 w-3.5 text-court shrink-0" aria-hidden="true" />
+                <span className="capitalize">{rating?.status ?? "provisional"}</span> ·{" "}
+                {rating?.confirmed_matches ?? 0}/10 Ranked
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {profile ? `${profile.city} · Singles` : "Badminton Singles"}
+              </span>
+            </div>
 
-        <div className="mt-5 flex items-baseline gap-3">
-          <span className="text-5xl font-extrabold tracking-tight tabular-nums">
-            {(rating?.current_rating ?? 1200).toLocaleString()}
-          </span>
-          <span className="text-sm font-medium text-court">
-            {profile ? `${profile.display_name}'s Elo` : "Starting Elo"}
-          </span>
-        </div>
+            <div className="mt-5 flex flex-wrap items-baseline gap-3">
+              <span className="text-5xl font-extrabold tracking-tight tabular-nums">
+                {(rating?.current_rating ?? 1200).toLocaleString()}
+              </span>
+              <span className="text-sm font-medium text-court">
+                {profile ? `${profile.display_name}'s Elo` : "Starting Elo"}
+              </span>
+              {session && (rating?.confirmed_matches ?? 0) > 0 ? (
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${
+                    lifetimeDelta >= 0
+                      ? "bg-court-soft text-court-strong"
+                      : "bg-red-500/10 text-red-600 dark:text-red-400"
+                  }`}
+                >
+                  {lifetimeDelta >= 0 ? `+${lifetimeDelta}` : lifetimeDelta}
+                </span>
+              ) : null}
+            </div>
 
-        {!session ? (
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <p className="text-xs text-muted-foreground">
-              Sign in or create your 18+ player profile to start earning Elo.
-            </p>
-            <div className="flex gap-2">
-              <Link
-                href="/register"
-                className="rounded-lg bg-court px-3 py-1.5 text-xs font-semibold text-white hover:bg-court-strong"
-              >
-                Create Account
-              </Link>
-              <Link
-                href="/login"
-                className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-surface-muted"
-              >
-                Sign In
-              </Link>
+            {!session ? (
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <p className="text-xs text-muted-foreground">
+                  Sign in or create your 18+ player profile to start earning Elo.
+                </p>
+                <div className="flex gap-2">
+                  <Link
+                    href="/register"
+                    className="rounded-lg bg-court px-3 py-1.5 text-xs font-semibold text-white hover:bg-court-strong"
+                  >
+                    Create Account
+                  </Link>
+                  <Link
+                    href="/login"
+                    className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-surface-muted"
+                  >
+                    Sign In
+                  </Link>
+                </div>
+              </div>
+            ) : !session.onboarding_done ? (
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <p className="text-xs text-muted-foreground">
+                  Finish 60-second onboarding to unlock Colombo matchmaking.
+                </p>
+                <Link
+                  href="/onboarding"
+                  className="rounded-lg bg-court px-3 py-1.5 text-xs font-semibold text-white hover:bg-court-strong"
+                >
+                  Complete Onboarding
+                </Link>
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-muted-foreground max-w-md">
+                Peak Elo{" "}
+                <strong className="text-foreground tabular-nums">
+                  {rating?.highest_rating.toLocaleString() ?? "1,200"}
+                </strong>{" "}
+                · Record{" "}
+                <strong className="text-foreground tabular-nums">
+                  {rating?.wins ?? 0}–{rating?.losses ?? 0}
+                </strong>{" "}
+                · Reliability{" "}
+                <strong className="text-court tabular-nums">
+                  {profile?.reliability_score ?? 100}%
+                </strong>
+              </p>
+            )}
+          </div>
+
+          <div className="mt-6 grid grid-cols-2 gap-3 pt-5 border-t border-border">
+            <div>
+              <p className="text-xs text-muted-foreground">
+                {profile?.city || "Colombo"} Rank
+              </p>
+              <p className="mt-0.5 text-lg font-bold tabular-nums">
+                {home?.city_rank ? `#${home.city_rank}` : "Unranked"}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground">National Rank (SL)</p>
+              <p className="mt-0.5 text-lg font-bold tabular-nums">
+                {home?.national_rank ? `#${home.national_rank}` : "Unranked"}
+              </p>
             </div>
           </div>
-        ) : !session.onboarding_done ? (
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <p className="text-xs text-muted-foreground">
-              Finish 60-second onboarding to unlock Colombo matchmaking.
-            </p>
+        </div>
+
+        {/* Card 2: Live Upcoming Match or Quick Actions */}
+        <div className="md:col-span-5 rounded-2xl border border-border bg-surface p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between gap-2 text-sm font-semibold">
+              <span className="flex items-center gap-2">
+                <CalendarClock className="h-4.5 w-4.5 text-court" aria-hidden="true" />
+                <span>Upcoming Match</span>
+              </span>
+              {nextMatch ? (
+                <span className="rounded-full bg-court-soft px-2 py-0.5 text-[10px] font-semibold uppercase text-court-strong">
+                  {nextMatch.status.replaceAll("_", " ")}
+                </span>
+              ) : null}
+            </div>
+
+            {nextMatch ? (
+              <Link
+                href={`/matches/${nextMatch.id}`}
+                className="mt-4 block rounded-xl border border-court/30 bg-court-soft/40 p-4 hover:border-court transition-colors space-y-1.5"
+              >
+                <p className="text-sm font-bold">
+                  vs {nextMatch.opponent_name}{" "}
+                  <span className="font-normal text-xs text-muted-foreground tabular-nums">
+                    ({nextMatch.opponent_elo} Elo)
+                  </span>
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {formatSLTime(nextMatch.scheduled_at)}
+                </p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {nextMatch.venue_snapshot?.venue_name ?? "Colombo court"}
+                </p>
+                <span className="inline-block pt-1 text-xs font-semibold text-court">
+                  {nextMatch.status === "awaiting_confirmation"
+                    ? "Review & Confirm Score →"
+                    : "Open Match & Score →"}
+                </span>
+              </Link>
+            ) : (
+              <div className="mt-4 rounded-xl border border-dashed border-border bg-surface-muted/60 p-4">
+                <p className="text-sm font-medium">No scheduled matches yet</p>
+                <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
+                  Challenge a nearby Colombo opponent, join a group session poll, or post
+                  an open match.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-5 flex flex-wrap gap-2">
             <Link
-              href="/onboarding"
-              className="rounded-lg bg-court px-3 py-1.5 text-xs font-semibold text-white hover:bg-court-strong"
+              href="/discover?tab=sessions"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs font-medium hover:bg-border/50 transition-colors"
             >
-              Complete Onboarding
+              <MapPin className="h-3.5 w-3.5 text-court" aria-hidden="true" />
+              Group Sessions
+            </Link>
+            <Link
+              href="/ranks"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs font-medium hover:bg-border/50 transition-colors"
+            >
+              <Trophy className="h-3.5 w-3.5 text-accent-amber" aria-hidden="true" />
+              Leaderboards
+            </Link>
+            <Link
+              href="/matches"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs font-medium hover:bg-border/50 transition-colors"
+            >
+              <TrendingUp className="h-3.5 w-3.5 text-court" aria-hidden="true" />
+              All Matches
             </Link>
           </div>
-        ) : (
-          <p className="mt-2 text-xs text-muted-foreground max-w-md">
-            Peak Elo{" "}
-            <strong className="text-foreground tabular-nums">
-              {rating?.highest_rating.toLocaleString() ?? "1,200"}
-            </strong>{" "}
-            · Reliability{" "}
-            <strong className="text-court tabular-nums">
-              {profile?.reliability_score ?? 100}%
-            </strong>
-          </p>
-        )}
-      </div>
+        </div>
+      </section>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 pt-5 border-t border-border">
-        <div>
-          <p className="text-xs text-muted-foreground">Colombo City Rank</p>
-          <p className="mt-0.5 text-lg font-semibold tabular-nums">
-            {rating && rating.status === "established" ? "Ranked" : "Provisional"}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-muted-foreground">National Rank</p>
-          <p className="mt-0.5 text-lg font-semibold tabular-nums">
-            {rating && rating.status === "established" ? "Ranked" : "Provisional"}
-          </p>
-        </div>
-      </div>
+      {home && home.rating_points.length > 0 ? (
+        <RatingChart
+          currentRating={rating?.current_rating ?? 1200}
+          points={home.rating_points}
+          compact
+        />
+      ) : null}
     </div>
   );
 }
@@ -205,7 +325,6 @@ async function PlayerRatingHero() {
 export default function HomePage() {
   return (
     <div className="space-y-6">
-      {/* Greeting & Status */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-court">
@@ -233,58 +352,17 @@ export default function HomePage() {
         <LiveSystemStatus />
       </Suspense>
 
-      {/* Core 4-Question Player Dashboard Hero */}
-      <section className="grid gap-4 md:grid-cols-12">
-        <Suspense
-          fallback={
+      <Suspense
+        fallback={
+          <div className="grid gap-4 md:grid-cols-12">
             <div className="md:col-span-7 h-60 rounded-2xl border border-border bg-surface animate-pulse" />
-          }
-        >
-          <PlayerRatingHero />
-        </Suspense>
-
-        <div className="md:col-span-5 rounded-2xl border border-border bg-surface p-6 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-sm font-semibold">
-              <CalendarClock className="h-4.5 w-4.5 text-court" aria-hidden="true" />
-              <span>Upcoming Match</span>
-            </div>
-            <div className="mt-4 rounded-xl border border-dashed border-border bg-surface-muted/60 p-4">
-              <p className="text-sm font-medium">No scheduled matches yet</p>
-              <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                Browse nearby Colombo courts and challenge an opponent at your skill
-                level, or publish an open match request.
-              </p>
-            </div>
+            <div className="md:col-span-5 h-60 rounded-2xl border border-border bg-surface animate-pulse" />
           </div>
+        }
+      >
+        <PlayerDashboardHero />
+      </Suspense>
 
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Link
-              href="/discover"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs font-medium hover:bg-border/50 transition-colors"
-            >
-              <MapPin className="h-3.5 w-3.5 text-court" aria-hidden="true" />
-              Colombo Venues
-            </Link>
-            <Link
-              href="/ranks"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs font-medium hover:bg-border/50 transition-colors"
-            >
-              <Trophy className="h-3.5 w-3.5 text-accent-amber" aria-hidden="true" />
-              Leaderboards
-            </Link>
-            <Link
-              href="/matches"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs font-medium hover:bg-border/50 transition-colors"
-            >
-              <TrendingUp className="h-3.5 w-3.5 text-court" aria-hidden="true" />
-              Scoring Rules
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Live Backend Seeded Configuration */}
       <Suspense
         fallback={
           <div className="grid gap-4 sm:grid-cols-3">

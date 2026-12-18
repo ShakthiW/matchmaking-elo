@@ -5,14 +5,28 @@ import {
   Banknote,
   Calendar,
   Clock,
+  Lock,
   MapPin,
+  Repeat,
   ShieldCheck,
+  Swords,
   Users,
 } from "lucide-react";
 import {
+  GenerateMatchesButton,
   PaymentToggleButton,
   SessionRSVPControls,
 } from "@/components/sessions/session-detail-client";
+import {
+  SessionLogisticsChat,
+  SpawnNextSessionButton,
+} from "@/components/sessions/session-chat";
+import {
+  AttendeeFeedbackForm,
+  OrganizerFeedbackCard,
+} from "@/components/sessions/session-feedback-panel";
+import { getSessionMessages } from "@/lib/api/groups";
+import { getSessionFeedbackSummary } from "@/lib/api/leaderboards";
 import { getSessionDetail } from "@/lib/api/matchmaking";
 
 export const metadata: Metadata = {
@@ -53,6 +67,16 @@ async function SessionDetailView({
   }
 
   const { session, confirmed, waitlist, cost_split: split, viewer } = detail;
+  const canManage = viewer.is_organizer || viewer.can_manage;
+  const canSeeChat =
+    canManage ||
+    viewer.rsvp_status === "confirmed" ||
+    viewer.rsvp_status === "waitlisted";
+
+  const [feedbackSummary, chatMessages] = await Promise.all([
+    viewer.is_organizer ? getSessionFeedbackSummary(session.id) : Promise.resolve(null),
+    canSeeChat ? getSessionMessages(session.id) : Promise.resolve(null),
+  ]);
   const fillPct = Math.min(
     100,
     Math.round((confirmed.length / Math.max(session.max_players, 1)) * 100)
@@ -80,6 +104,21 @@ async function SessionDetailView({
             <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium capitalize">
               {session.match_type}
             </span>
+            {session.recurrence_rule && session.recurrence_rule !== "none" ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-court-soft/70 px-2.5 py-0.5 text-[11px] font-medium text-court-strong capitalize">
+                <Repeat className="h-3 w-3" aria-hidden="true" />
+                {session.recurrence_rule}
+              </span>
+            ) : null}
+            {detail.group_name ? (
+              <Link
+                href={`/squads/${detail.group_slug || session.group_id}`}
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-muted/70 px-2.5 py-0.5 text-[11px] font-semibold text-foreground hover:border-court/50 hover:text-court transition-colors"
+              >
+                <Users className="h-3 w-3 text-court" aria-hidden="true" />
+                <span>{detail.group_name}</span>
+              </Link>
+            ) : null}
             {session.min_elo || session.max_elo ? (
               <span className="rounded-full border border-court/30 px-2.5 py-0.5 text-[11px] font-medium text-court tabular-nums">
                 Elo {session.min_elo ?? "Any"} – {session.max_elo ?? "Any"}
@@ -148,6 +187,13 @@ async function SessionDetailView({
           isOrganizer={viewer.is_organizer}
           whatsappText={detail.whatsapp_share_text}
         />
+
+        {canManage && !isCancelled && session.recurrence_rule !== "none" ? (
+          <SpawnNextSessionButton
+            sessionId={session.id}
+            recurrenceRule={session.recurrence_rule}
+          />
+        ) : null}
       </section>
 
       {/* LKR Cost Split Breakdown */}
@@ -292,6 +338,79 @@ async function SessionDetailView({
           )}
         </section>
       </div>
+
+      {/* 1-Tap Elo-Balanced Session Matchups (Project Rally Advantage over PollSmash) */}
+      <section className="rounded-2xl border border-border bg-surface p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold flex items-center gap-2">
+              <Swords className="h-4 w-4 text-court" aria-hidden="true" />
+              <span>Elo-Balanced Court Matchups ({detail.matches.length})</span>
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Auto-pairs confirmed attendees by closest Elo while avoiding repeat games,
+              ready for instant BWF 3×15 / 3×21 score recording.
+            </p>
+          </div>
+          {viewer.is_organizer && !isCancelled ? (
+            <GenerateMatchesButton
+              sessionId={session.id}
+              disabled={confirmed.length < 2}
+            />
+          ) : null}
+        </div>
+
+        {detail.matches.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            {confirmed.length < 2
+              ? "Confirm at least 2 players to unlock 1-tap Elo-balanced court pairings."
+              : "No matchups generated yet. Host can generate balanced singles courts in 1 tap."}
+          </p>
+        ) : (
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {detail.matches.map((m) => (
+              <Link
+                key={m.id}
+                href={`/matches/${m.id}`}
+                className="rounded-xl border border-border bg-surface-muted/40 p-3.5 hover:border-court/50 transition-colors flex items-center justify-between gap-2 text-xs"
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold truncate">
+                    {m.player_a_name} ({m.player_a_elo}) vs {m.player_b_name} (
+                    {m.player_b_elo})
+                  </p>
+                  <p className="text-muted-foreground capitalize mt-0.5">
+                    {m.status.replaceAll("_", " ")} · {m.match_type}
+                  </p>
+                </div>
+                <span className="shrink-0 font-semibold text-court">Open →</span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Scoped Session Logistics Chat (confirmed/waitlisted attendees & organizers only) */}
+      {canSeeChat && chatMessages !== null ? (
+        <SessionLogisticsChat sessionId={session.id} messages={chatMessages} />
+      ) : (
+        <section className="rounded-2xl border border-dashed border-border bg-surface/60 p-5 flex items-start gap-3">
+          <Lock className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-semibold">Session Logistics Thread (Participants Only)</h2>
+            <p className="text-xs text-muted-foreground">
+              RSVP &ldquo;I&apos;m In!&rdquo; or join the waitlist to view court numbers, shuttle plans, and host updates.
+            </p>
+          </div>
+        </section>
+      )}
+
+      {/* Anonymous Post-Session Feedback */}
+      {viewer.is_organizer && feedbackSummary ? (
+        <OrganizerFeedbackCard summary={feedbackSummary} />
+      ) : viewer.rsvp_status === "confirmed" ? (
+        <AttendeeFeedbackForm sessionId={session.id} />
+      ) : null}
     </div>
   );
 }

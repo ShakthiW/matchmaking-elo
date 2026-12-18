@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { ChallengeResponseControls } from "@/components/matches/challenge-actions";
+import { getGroups } from "@/lib/api/groups";
 import { getColomboVenues } from "@/lib/api/rally";
 import {
   discoverPlayers,
@@ -50,11 +51,14 @@ async function DiscoverWorkspace({
 }) {
   const sp = await searchParamsPromise;
   const activeTab =
-    sp.tab === "sessions" || sp.tab === "open" || sp.tab === "venues"
+    sp.tab === "sessions" ||
+    sp.tab === "squads" ||
+    sp.tab === "open" ||
+    sp.tab === "venues"
       ? sp.tab
       : "players";
 
-  const [players, sessions, openMatches, venueData, areas] = await Promise.all([
+  const [players, sessions, squads, openMatches, venueData, areas] = await Promise.all([
     activeTab === "players"
       ? discoverPlayers({
           q: sp.q,
@@ -64,6 +68,7 @@ async function DiscoverWorkspace({
         })
       : Promise.resolve([]),
     activeTab === "sessions" ? getSessions({ area: sp.area, match_type: sp.match_type }) : Promise.resolve([]),
+    activeTab === "squads" ? getGroups(false) : Promise.resolve([]),
     activeTab === "open" ? getOpenMatches() : Promise.resolve([]),
     activeTab === "venues" ? getColomboVenues("Colombo") : Promise.resolve(null),
     getPlayingAreas(),
@@ -72,6 +77,7 @@ async function DiscoverWorkspace({
   const TABS = [
     { id: "players", label: "Players", icon: Users },
     { id: "sessions", label: "Group Sessions", icon: Sparkles },
+    { id: "squads", label: "Squads", icon: Shield },
     { id: "open", label: "Open Matches", icon: Swords },
     { id: "venues", label: "Colombo Venues", icon: MapPin },
   ] as const;
@@ -332,7 +338,9 @@ async function DiscoverWorkspace({
                               : "bg-court-soft text-court-strong"
                           }`}
                         >
-                          {full ? "Full · Waitlist" : `${s.max_players - s.confirmed_count} spots left`}
+                          {full
+                            ? "Full · Waitlist"
+                            : `${s.max_players - s.confirmed_count} ${s.max_players - s.confirmed_count === 1 ? "spot" : "spots"} left`}
                         </span>
                         <span className="text-[11px] font-medium capitalize text-muted-foreground">
                           {s.match_type}
@@ -368,6 +376,77 @@ async function DiscoverWorkspace({
                   </Link>
                 );
               })}
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {/* TAB 2B: COLOMBO SQUADS */}
+      {activeTab === "squads" ? (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold tracking-tight">
+              Colombo Badminton Squads ({squads.length})
+            </h2>
+            <Link
+              href="/squads/new"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-court px-3.5 py-2 text-xs font-semibold text-white hover:bg-court-strong"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Create Squad</span>
+            </Link>
+          </div>
+
+          {squads.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border bg-surface p-8 text-center space-y-3">
+              <Users className="mx-auto h-7 w-7 text-court" aria-hidden="true" />
+              <h3 className="text-sm font-semibold">No Colombo squads created yet</h3>
+              <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                Save your regular club crew (MBA, university, or weekly court group) to
+                invite everyone in 1 tap and run a private Squad Elo Ladder.
+              </p>
+              <Link
+                href="/squads/new"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-court px-4 py-2 text-xs font-semibold text-white"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Create First Squad</span>
+              </Link>
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {squads.map((g) => (
+                <Link
+                  key={g.id}
+                  href={`/squads/${g.slug}`}
+                  className="rounded-2xl border border-border bg-surface p-5 flex flex-col justify-between gap-3 hover:border-court/50 transition-colors"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-base font-bold">{g.name}</h3>
+                      {g.viewer_role ? (
+                        <span className="rounded-full bg-court-soft px-2.5 py-0.5 text-[11px] font-semibold text-court-strong capitalize">
+                          {g.viewer_role.replace("_", " ")}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {g.playing_area} · Led by {g.owner_name}
+                    </p>
+                    {g.description ? (
+                      <p className="mt-1.5 text-xs text-foreground/80 line-clamp-2">
+                        {g.description}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="pt-2 border-t border-border flex items-center justify-between text-xs">
+                    <span className="font-semibold tabular-nums">
+                      {g.member_count} {g.member_count === 1 ? "member" : "members"}
+                    </span>
+                    <span className="font-semibold text-court">Open Squad →</span>
+                  </div>
+                </Link>
+              ))}
             </div>
           )}
         </div>

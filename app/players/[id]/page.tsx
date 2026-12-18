@@ -3,13 +3,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Ban,
+  History,
   Lock,
   MapPin,
   ShieldCheck,
   Swords,
   UserX,
 } from "lucide-react";
+import { RatingChart } from "@/components/profile/rating-chart";
 import { SafetyActions } from "@/components/profile/safety-actions";
+import { getPlayerHistory } from "@/lib/api/leaderboards";
 import { getPublicPlayerProfile } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -90,6 +93,7 @@ async function PublicPlayerView({
   }
 
   const { profile, rating, viewer } = result.data;
+  const history = await getPlayerHistory(profile.user_id);
 
   return (
     <div className="space-y-6">
@@ -168,6 +172,59 @@ async function PublicPlayerView({
           </p>
         </div>
       </section>
+
+      {/* Live Rating Progression Chart */}
+      <RatingChart
+        currentRating={rating.current_rating}
+        points={history?.rating_progression ?? []}
+      />
+
+      {/* Confirmed Match History */}
+      {history && history.recent_matches.length > 0 ? (
+        <section className="rounded-2xl border border-border bg-surface p-5 space-y-3">
+          <h2 className="text-sm font-semibold flex items-center gap-2">
+            <History className="h-4 w-4 text-court" aria-hidden="true" />
+            <span>Recent Confirmed Matches</span>
+          </h2>
+          <ul className="divide-y divide-border">
+            {history.recent_matches.slice(0, 8).map((m) => (
+              <li key={m.match_id} className="py-2.5">
+                <Link
+                  href={`/matches/${m.match_id}`}
+                  className="flex items-center justify-between gap-2 text-xs hover:opacity-80"
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex h-6 w-6 items-center justify-center rounded font-bold ${
+                        m.result === "W"
+                          ? "bg-court-soft text-court-strong"
+                          : "bg-red-500/10 text-red-600 dark:text-red-400"
+                      }`}
+                    >
+                      {m.result}
+                    </span>
+                    <span className="font-semibold">vs {m.opponent_name}</span>
+                    <span className="text-muted-foreground tabular-nums">
+                      ({m.score_line})
+                    </span>
+                  </div>
+                  {m.rating_delta !== null && m.rating_delta !== undefined ? (
+                    <span
+                      className={`font-bold tabular-nums ${
+                        m.rating_delta >= 0
+                          ? "text-court"
+                          : "text-red-600 dark:text-red-400"
+                      }`}
+                    >
+                      {m.rating_delta >= 0 ? `+${m.rating_delta}` : m.rating_delta}
+                    </span>
+                  ) : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {/* Playing areas & verified note */}
       <div className="rounded-2xl border border-border bg-surface p-5 space-y-3">

@@ -136,6 +136,8 @@ export const SessionDetailSchema = z.object({
   session: z.object({
     id: z.string(),
     organizer_id: z.string(),
+    group_id: z.string().nullable().optional(),
+    recurrence_rule: z.string().optional().default("none"),
     title: z.string(),
     description: z.string().optional().default(""),
     match_type: z.string(),
@@ -156,6 +158,8 @@ export const SessionDetailSchema = z.object({
   }),
   organizer_name: z.string(),
   organizer_slug: z.string(),
+  group_name: z.string().optional().default(""),
+  group_slug: z.string().optional().default(""),
   confirmed: z.array(AttendeeSchema),
   waitlist: z.array(AttendeeSchema),
   cost_split: z.object({
@@ -169,9 +173,25 @@ export const SessionDetailSchema = z.object({
     currency: z.string(),
     payment_notes: z.string().optional().default(""),
   }),
+  matches: z
+    .array(
+      z.object({
+        id: z.string(),
+        status: z.string(),
+        match_type: z.string(),
+        player_a_name: z.string(),
+        player_a_elo: z.number(),
+        player_b_name: z.string(),
+        player_b_elo: z.number(),
+        winner_side: z.string().nullable().optional(),
+      })
+    )
+    .optional()
+    .default([]),
   whatsapp_share_text: z.string(),
   viewer: z.object({
     is_organizer: z.boolean(),
+    can_manage: z.boolean().optional().default(false),
     rsvp_status: z.string(),
   }),
 });

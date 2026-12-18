@@ -94,7 +94,7 @@ export function ChallengeResponseControls({
           </>
         ) : null}
 
-        {canCancel ? (
+        {canCancel && !canRespond ? (
           <button
             type="button"
             disabled={pending}

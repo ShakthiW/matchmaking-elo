@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  Award,
   Ban,
   BarChart3,
   ExternalLink,
@@ -10,11 +9,14 @@ import {
   LogIn,
   LogOut,
   MapPin,
+  ShieldAlert,
   ShieldCheck,
   UserPlus,
 } from "lucide-react";
 import { ProfileSettingsForm } from "@/components/profile/profile-settings-form";
+import { RatingChart } from "@/components/profile/rating-chart";
 import { logoutAction, unblockPlayerAction } from "@/lib/actions/identity";
+import { getPlayerHistory } from "@/lib/api/leaderboards";
 import { getBlockedPlayers, getCurrentSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -28,6 +30,13 @@ function initials(name: string) {
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase())
     .join("");
+}
+
+function formatDate(iso: string) {
+  return new Intl.DateTimeFormat("en-LK", {
+    dateStyle: "medium",
+    timeZone: "Asia/Colombo",
+  }).format(new Date(iso));
 }
 
 async function ProfileContent() {
@@ -97,11 +106,14 @@ async function ProfileContent() {
     );
   }
 
-  const { profile, singles_rating: rating } = session;
+  const { profile, singles_rating: rating, user } = session;
+  const history = await getPlayerHistory(profile.user_id);
+
   const winPct =
     rating && rating.confirmed_matches > 0
       ? ((rating.wins / rating.confirmed_matches) * 100).toFixed(1)
       : "0.0";
+  const isAdmin = user.role === "admin" || user.role === "moderator";
 
   return (
     <div className="space-y-6">
@@ -119,6 +131,11 @@ async function ProfileContent() {
               <span className="rounded-full bg-court-soft px-2.5 py-0.5 text-[11px] font-medium text-court-strong capitalize">
                 {rating?.status ?? "provisional"}
               </span>
+              {history?.ranks.city_rank ? (
+                <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
+                  #{history.ranks.city_rank} {history.ranks.city}
+                </span>
+              ) : null}
             </div>
             <p className="mt-1 text-xs text-muted-foreground flex items-center gap-1.5">
               <MapPin className="h-3.5 w-3.5 text-court" aria-hidden="true" />
@@ -136,6 +153,15 @@ async function ProfileContent() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {isAdmin ? (
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 px-3.5 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300"
+            >
+              <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Admin Console</span>
+            </Link>
+          ) : null}
           <Link
             href={`/players/${profile.slug}`}
             className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-muted px-3.5 py-2 text-xs font-medium hover:bg-border/50 transition-colors"
@@ -162,7 +188,7 @@ async function ProfileContent() {
           <p className="mt-1 text-2xl font-extrabold tabular-nums">
             {rating?.current_rating.toLocaleString() ?? "1,200"}
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground tabular-nums">
             Peak {rating?.highest_rating.toLocaleString() ?? "1,200"}
           </p>
         </div>
@@ -176,12 +202,13 @@ async function ProfileContent() {
           </p>
         </div>
         <div className="rounded-2xl border border-border bg-surface p-4">
-          <p className="text-xs text-muted-foreground">Ranked Matches</p>
+          <p className="text-xs text-muted-foreground">National Rank</p>
           <p className="mt-1 text-2xl font-bold tabular-nums">
-            {rating?.confirmed_matches ?? 0}
+            {history?.ranks.national_rank ? `#${history.ranks.national_rank}` : "—"}
           </p>
-          <p className="text-[11px] text-muted-foreground">
-            {Math.max(0, 10 - (rating?.confirmed_matches ?? 0))} to Established
+          <p className="text-[11px] text-muted-foreground tabular-nums">
+            {rating?.confirmed_matches ?? 0} ranked{" "}
+            {(rating?.confirmed_matches ?? 0) === 1 ? "match" : "matches"}
           </p>
         </div>
         <div className="rounded-2xl border border-border bg-surface p-4">
@@ -193,9 +220,15 @@ async function ProfileContent() {
         </div>
       </section>
 
-      {/* Playing Areas & Upcoming Sections */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-border bg-surface p-5 space-y-3">
+      {/* Live SVG Rating Progression Chart */}
+      <RatingChart
+        currentRating={rating?.current_rating ?? 1200}
+        points={history?.rating_progression ?? []}
+      />
+
+      {/* Playing Zones + Live Match History */}
+      <div className="grid gap-4 md:grid-cols-12">
+        <div className="md:col-span-5 rounded-2xl border border-border bg-surface p-5 space-y-3">
           <h2 className="text-sm font-semibold flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-court" aria-hidden="true" />
             <span>Playing Zones &amp; Availability</span>
@@ -220,28 +253,85 @@ async function ProfileContent() {
               </span>
             ))}
           </div>
+          <div className="pt-2 border-t border-border inline-flex items-center gap-1.5 text-xs text-court font-medium">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>PDPA 18+ Verified Account</span>
+          </div>
         </div>
 
-        <div className="rounded-2xl border border-border bg-surface p-5 space-y-3">
-          <h2 className="text-sm font-semibold flex items-center gap-2">
-            <History className="h-4 w-4 text-court" aria-hidden="true" />
-            <span>Match History &amp; Achievements</span>
-          </h2>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            Your confirmed singles matches, Elo progression graph, and earned milestones
-            (First Victory, Giant Killer, Local Top 100) will populate here automatically
-            once you record confirmed matches in Phase 3.
-          </p>
-          <div className="inline-flex items-center gap-1.5 text-xs text-court font-medium">
-            <Award className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>PDPA 18+ Verified Account</span>
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+        <div className="md:col-span-7 rounded-2xl border border-border bg-surface p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold flex items-center gap-2">
+              <History className="h-4 w-4 text-court" aria-hidden="true" />
+              <span>Confirmed Match History ({history?.recent_matches.length ?? 0})</span>
+            </h2>
+            {history?.activity.avg_duration_minutes ? (
+              <span className="text-[11px] text-muted-foreground tabular-nums">
+                Avg {history.activity.avg_duration_minutes} min
+              </span>
+            ) : null}
           </div>
+
+          {!history || history.recent_matches.length === 0 ? (
+            <p className="text-xs text-muted-foreground py-3">
+              No confirmed matches recorded yet. Record and confirm a match to build your
+              verified match history.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {history.recent_matches.map((m) => (
+                <li key={m.match_id} className="py-2.5">
+                  <Link
+                    href={`/matches/${m.match_id}`}
+                    className="flex items-center justify-between gap-3 hover:opacity-85 transition-opacity"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
+                          m.result === "W"
+                            ? "bg-court-soft text-court-strong"
+                            : "bg-red-500/10 text-red-600 dark:text-red-400"
+                        }`}
+                      >
+                        {m.result}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold truncate">
+                          vs {m.opponent_name}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground tabular-nums">
+                          {m.score_line} · {formatDate(m.played_at)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      {m.rating_delta !== null && m.rating_delta !== undefined ? (
+                        <span
+                          className={`text-xs font-bold tabular-nums ${
+                            m.rating_delta >= 0
+                              ? "text-court"
+                              : "text-red-600 dark:text-red-400"
+                          }`}
+                        >
+                          {m.rating_delta >= 0 ? `+${m.rating_delta}` : m.rating_delta}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-muted-foreground capitalize">
+                          {m.match_type}
+                        </span>
+                      )}
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
 
       {/* Privacy & Preferences */}
       <ProfileSettingsForm
+        key={profile.user_id}
         slug={profile.slug}
         bio={profile.bio}
         visibility={profile.privacy?.profile_visibility ?? "public"}
