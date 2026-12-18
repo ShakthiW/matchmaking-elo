@@ -2,22 +2,32 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Project Rally — Badminton Elo & Matchmaking",
-    short_name: "Rally",
+    name: "Fiero — Competitive Sports Elo & Matchmaking",
+    short_name: "Fiero",
     description:
-      "Find badminton opponents nearby in Sri Lanka, schedule matches, record BWF 3×15 or 3×21 scores, and climb Elo leaderboards.",
+      "Find matched opponents nearby, host 1-tap group sessions, record verified scores, and earn your Fiero Elo rating — launching with Badminton in Colombo.",
     start_url: "/",
     display: "standalone",
-    background_color: "#090d11",
-    theme_color: "#059669",
+    background_color: "#061116",
+    theme_color: "#072B24",
     orientation: "portrait",
     icons: [
       {
-        src: "/favicon.ico",
+        src: "/icons/icon-192.png",
+        sizes: "192x192",
+        type: "image/png",
+      },
+      {
+        src: "/icons/icon-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/brand/fiero-mark.svg",
         sizes: "any",
-        type: "image/x-icon",
+        type: "image/svg+xml",
       },
     ],
   };
 }
-

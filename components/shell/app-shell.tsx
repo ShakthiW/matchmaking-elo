@@ -1,17 +1,17 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Bell,
   Compass,
   Home,
   Swords,
   Trophy,
   User,
-  Activity,
-  Bell,
 } from "lucide-react";
+import { BrandMark } from "@/components/ui/brand-mark";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: Home },
@@ -27,9 +27,15 @@ function isRouteActive(pathname: string | null, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function DesktopNavList({ pathname }: { pathname: string | null }) {
+function DesktopNavList({
+  pathname,
+  matchesBadge,
+}: {
+  pathname: string | null;
+  matchesBadge?: React.ReactNode;
+}) {
   return (
-    <nav className="flex-1 space-y-1">
+    <nav className="flex-1 space-y-1.5">
       {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
         const active = isRouteActive(pathname, href);
         return (
@@ -37,14 +43,30 @@ function DesktopNavList({ pathname }: { pathname: string | null }) {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-court ${
+            className={`group flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-court ${
               active
-                ? "bg-court-soft text-court-strong dark:text-court-strong"
-                : "text-muted-foreground hover:bg-surface-muted hover:text-foreground"
+                ? "bg-court-soft text-court-strong border border-court/25 shadow-xs"
+                : "text-muted-foreground hover:bg-surface-muted hover:text-foreground border border-transparent"
             }`}
           >
-            <Icon className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
-            <span>{label}</span>
+            <span className="flex items-center gap-3">
+              <Icon
+                className={`h-4.5 w-4.5 shrink-0 ${
+                  active ? "text-court-strong" : "group-hover:text-foreground"
+                }`}
+                aria-hidden="true"
+              />
+              <span>{label}</span>
+            </span>
+            <span className="flex items-center gap-1.5">
+              {href === "/matches" ? matchesBadge : null}
+              {active ? (
+                <span
+                  className="h-2 w-2 rounded-full bg-volt ring-2 ring-court/30"
+                  aria-hidden="true"
+                />
+              ) : null}
+            </span>
           </Link>
         );
       })}
@@ -52,14 +74,24 @@ function DesktopNavList({ pathname }: { pathname: string | null }) {
   );
 }
 
-function ActiveDesktopNav() {
+function ActiveDesktopNav({
+  matchesBadge,
+}: {
+  matchesBadge?: React.ReactNode;
+}) {
   const pathname = usePathname();
-  return <DesktopNavList pathname={pathname} />;
+  return <DesktopNavList pathname={pathname} matchesBadge={matchesBadge} />;
 }
 
-function MobileNavList({ pathname }: { pathname: string | null }) {
+function MobileNavList({
+  pathname,
+  mobileMatchesBadge,
+}: {
+  pathname: string | null;
+  mobileMatchesBadge?: React.ReactNode;
+}) {
   return (
-    <div className="grid grid-cols-5 h-16 max-w-lg mx-auto">
+    <div className="grid grid-cols-5 h-16 max-w-lg mx-auto px-1">
       {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
         const active = isRouteActive(pathname, href);
         return (
@@ -67,11 +99,18 @@ function MobileNavList({ pathname }: { pathname: string | null }) {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
-              active ? "text-court" : "text-muted-foreground"
+            className={`relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+              active ? "text-court-strong" : "text-muted-foreground"
             }`}
           >
-            <Icon className="h-5 w-5" aria-hidden="true" />
+            <span
+              className={`relative flex h-8 w-12 items-center justify-center rounded-full transition-colors ${
+                active ? "bg-court-soft" : ""
+              }`}
+            >
+              <Icon className="h-4.5 w-4.5" aria-hidden="true" />
+              {href === "/matches" ? mobileMatchesBadge : null}
+            </span>
             <span>{label}</span>
           </Link>
         );
@@ -80,52 +119,86 @@ function MobileNavList({ pathname }: { pathname: string | null }) {
   );
 }
 
-function ActiveMobileNav() {
+function ActiveMobileNav({
+  mobileMatchesBadge,
+}: {
+  mobileMatchesBadge?: React.ReactNode;
+}) {
   const pathname = usePathname();
-  return <MobileNavList pathname={pathname} />;
+  return (
+    <MobileNavList
+      pathname={pathname}
+      mobileMatchesBadge={mobileMatchesBadge}
+    />
+  );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  notificationBadge,
+  mobileNotificationBadge,
+  matchesBadge,
+  mobileMatchesBadge,
+}: {
+  children: React.ReactNode;
+  notificationBadge?: React.ReactNode;
+  mobileNotificationBadge?: React.ReactNode;
+  matchesBadge?: React.ReactNode;
+  mobileMatchesBadge?: React.ReactNode;
+}) {
   return (
     <div className="min-h-dvh bg-background text-foreground flex flex-col md:flex-row">
       {/* Desktop Sidebar */}
       <aside
         aria-label="Primary navigation"
-        className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 border-r border-border bg-surface px-4 py-6"
+        className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 border-r border-border bg-surface px-4 py-5"
       >
         <Link
           href="/"
-          className="flex items-center gap-2.5 px-3 pb-6 mb-4 border-b border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-court rounded-lg"
+          className="flex items-center gap-3 px-2 pb-5 mb-4 border-b border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-court rounded-lg"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-court text-white shadow-sm">
-            <Activity className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="leading-tight">
-            <span className="block text-sm font-semibold tracking-tight">
-              Project Rally
+          <BrandMark size="md" />
+          <div className="leading-tight min-w-0">
+            <span className="block text-sm font-black italic tracking-wide uppercase">
+              FIERO
             </span>
-            <span className="block text-xs text-muted-foreground">
-              Colombo Badminton Elo
+            <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-volt px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-volt-fg">
+              Badminton · S1
             </span>
           </div>
         </Link>
 
-        <Suspense fallback={<DesktopNavList pathname={null} />}>
-          <ActiveDesktopNav />
+        <Suspense
+          fallback={
+            <DesktopNavList pathname={null} matchesBadge={matchesBadge} />
+          }
+        >
+          <ActiveDesktopNav matchesBadge={matchesBadge} />
         </Suspense>
 
         <div className="mt-6 space-y-2.5">
           <Link
             href="/notifications"
-            className="flex items-center gap-2.5 rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground transition-colors"
+            className="flex items-center justify-between rounded-xl border border-border bg-background/70 px-3.5 py-2.5 text-xs font-semibold text-foreground hover:border-court/40 hover:bg-surface-muted transition-colors"
           >
-            <Bell className="h-4 w-4 text-court shrink-0" aria-hidden="true" />
-            <span>Notifications</span>
+            <span className="flex items-center gap-2.5">
+              <Bell className="h-4 w-4 text-court shrink-0" aria-hidden="true" />
+              <span>Notifications</span>
+            </span>
+            <span className="flex items-center gap-1.5">
+              {notificationBadge}
+            </span>
           </Link>
-          <div className="rounded-xl border border-border bg-surface-muted p-3 text-xs text-muted-foreground">
-            <p className="font-medium text-foreground">Colombo Pilot · 18+ Only</p>
-            <p className="mt-1 leading-relaxed">
-              BWF 3×15 &amp; 3×21 Elo singles. Approximate playing areas only.
+
+          <div className="rounded-2xl rally-hero p-3.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-bold text-hero-fg">Colombo Pilot</p>
+              <span className="rounded-full bg-volt px-2 py-0.5 text-[10px] font-extrabold text-volt-fg">
+                18+
+              </span>
+            </div>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-hero-muted">
+              BWF 3×15 &amp; 3×21 Elo singles. Approximate playing zones only.
             </p>
           </div>
         </div>
@@ -134,31 +207,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col md:pl-64">
         {/* Mobile Top Bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface/90 backdrop-blur-md px-4 py-3 md:hidden">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-court text-white">
-              <Activity className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span className="text-sm font-semibold tracking-tight">
-              Project Rally
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface/90 backdrop-blur-md px-4 py-2.5 md:hidden">
+          <Link href="/" className="flex items-center gap-2.5">
+            <BrandMark size="sm" />
+            <span className="text-sm font-black italic tracking-wide uppercase">
+              FIERO
             </span>
           </Link>
           <div className="flex items-center gap-2">
             <Link
               href="/notifications"
               aria-label="Notifications"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface-muted text-foreground"
+              className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface-muted text-foreground hover:border-court/40"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
+              {mobileNotificationBadge}
             </Link>
-            <span className="rounded-full bg-court-soft px-2.5 py-1 text-[11px] font-medium text-court-strong">
+            <span className="rounded-full bg-volt px-2.5 py-1 text-[11px] font-extrabold text-volt-fg">
               Colombo Pilot
             </span>
           </div>
         </header>
 
         <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-6 pb-24 md:px-8 md:py-8 md:pb-10">
-          {children}
+          <ViewTransition>{children}</ViewTransition>
         </main>
       </div>
 
@@ -167,8 +239,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label="Mobile navigation"
         className="fixed bottom-0 inset-x-0 z-40 border-t border-border bg-surface/95 backdrop-blur-md md:hidden"
       >
-        <Suspense fallback={<MobileNavList pathname={null} />}>
-          <ActiveMobileNav />
+        <Suspense
+          fallback={
+            <MobileNavList
+              pathname={null}
+              mobileMatchesBadge={mobileMatchesBadge}
+            />
+          }
+        >
+          <ActiveMobileNav mobileMatchesBadge={mobileMatchesBadge} />
         </Suspense>
       </nav>
     </div>

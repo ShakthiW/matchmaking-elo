@@ -113,7 +113,7 @@ export function AttendeeFeedbackForm({ sessionId }: { sessionId: string }) {
           <button
             type="submit"
             disabled={pending}
-            className="rounded-xl bg-court px-4 py-2 text-xs font-semibold text-white hover:bg-court-strong disabled:opacity-60"
+            className="btn-tactile-court rounded-xl px-4 py-2 text-xs font-extrabold disabled:opacity-60 cursor-pointer"
           >
             {pending ? "Sending..." : "Send Anonymous Feedback"}
           </button>

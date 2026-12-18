@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Calendar, MapPin, Plus, Repeat, Trophy } from "lucide-react";
+import { Calendar, Crown, MapPin, Plus, Repeat, Trophy } from "lucide-react";
 import {
   CoOrganizerToggleButton,
   SquadMembershipButton,
 } from "@/components/squads/squad-actions";
+import { RankTierBadge } from "@/components/ui/rank-tier-badge";
+import { SquadDetailSkeleton } from "@/components/ui/skeletons";
 import { getGroupDetail } from "@/lib/api/groups";
 
 export const metadata: Metadata = {
@@ -30,11 +32,11 @@ async function SquadDetailContent({
 
   if (!data) {
     return (
-      <div className="rounded-2xl border border-border bg-surface p-10 text-center space-y-3">
+      <div className="rally-card rounded-2xl p-10 text-center space-y-3">
         <h1 className="text-lg font-bold">Squad not found</h1>
         <Link
           href="/discover?tab=squads"
-          className="inline-block rounded-xl bg-court px-4 py-2 text-xs font-semibold text-white"
+          className="btn-tactile-court inline-block rounded-xl px-4 py-2 text-xs font-extrabold"
         >
           Browse Colombo Squads
         </Link>
@@ -46,23 +48,25 @@ async function SquadDetailContent({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <section className="rounded-2xl border border-border bg-surface p-6 space-y-4">
+      {/* Stadium Squad Hero Banner */}
+      <section className="rally-hero rounded-3xl p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-court">
+            <span className="inline-flex items-center rounded-full bg-volt px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-volt-fg">
               Colombo Badminton Squad
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight">{group.name}</h1>
-            <p className="mt-1 text-xs text-muted-foreground flex items-center gap-1.5">
-              <MapPin className="h-3.5 w-3.5 text-court" aria-hidden="true" />
+            </span>
+            <h1 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight text-hero-fg">
+              {group.name}
+            </h1>
+            <p className="mt-1 text-xs text-hero-muted flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 text-volt shrink-0" aria-hidden="true" />
               <span>
                 {group.playing_area} · {members.length}{" "}
                 {members.length === 1 ? "member" : "members"}
               </span>
             </p>
             {group.description ? (
-              <p className="mt-2 text-sm text-muted-foreground max-w-2xl">
+              <p className="mt-2 text-sm text-hero-muted max-w-2xl">
                 {group.description}
               </p>
             ) : null}
@@ -72,7 +76,7 @@ async function SquadDetailContent({
             {viewer.can_host ? (
               <Link
                 href={`/sessions/new?group=${encodeURIComponent(group.id)}`}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-court px-4 py-2 text-xs font-semibold text-white hover:bg-court-strong"
+                className="btn-tactile-volt inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Host Squad Session</span>
@@ -89,8 +93,8 @@ async function SquadDetailContent({
       </section>
 
       {/* Upcoming Squad Sessions */}
-      <section className="rounded-2xl border border-border bg-surface p-5 space-y-3">
-        <h2 className="text-sm font-semibold flex items-center gap-2">
+      <section className="rally-card rounded-2xl p-5 space-y-3">
+        <h2 className="text-sm font-bold flex items-center gap-2">
           <Calendar className="h-4 w-4 text-court" aria-hidden="true" />
           <span>Upcoming Squad Sessions ({sessions.length})</span>
         </h2>
@@ -105,12 +109,12 @@ async function SquadDetailContent({
               <Link
                 key={s.id}
                 href={`/sessions/${s.id}`}
-                className="rounded-xl border border-border bg-surface-muted/40 p-4 hover:border-court/50 transition-colors space-y-1.5 text-xs"
+                className="rounded-xl border border-border bg-surface-muted/50 p-4 hover:border-court/50 transition-colors space-y-1.5 text-xs"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-sm">{s.title}</span>
+                  <span className="font-extrabold text-sm">{s.title}</span>
                   {s.recurrence_rule !== "none" ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-court-soft px-2 py-0.5 text-[10px] font-semibold text-court-strong capitalize">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-volt px-2 py-0.5 text-[10px] font-extrabold text-volt-fg capitalize">
                       <Repeat className="h-3 w-3" aria-hidden="true" />
                       {s.recurrence_rule}
                     </span>
@@ -119,7 +123,7 @@ async function SquadDetailContent({
                 <p className="text-muted-foreground">
                   {formatSLTime(s.starts_at)} · {s.venue_name}
                 </p>
-                <p className="font-semibold text-court tabular-nums">
+                <p className="font-extrabold text-court-strong tabular-nums">
                   {s.confirmed_count} / {s.max_players} spots confirmed →
                 </p>
               </Link>
@@ -129,37 +133,55 @@ async function SquadDetailContent({
       </section>
 
       {/* Squad Internal Elo Mini-Leaderboard */}
-      <section className="rounded-2xl border border-border bg-surface p-5 space-y-3">
-        <h2 className="text-sm font-semibold flex items-center gap-2">
-          <Trophy className="h-4 w-4 text-accent-amber" aria-hidden="true" />
+      <section className="rally-card rounded-2xl p-5 space-y-3">
+        <h2 className="text-sm font-bold flex items-center gap-2">
+          <Trophy className="h-4 w-4 text-trophy" aria-hidden="true" />
           <span>Squad Elo Ladder &amp; Roster ({members.length})</span>
         </h2>
         <ul className="divide-y divide-border text-xs">
           {members.map((m, idx) => (
             <li
               key={m.user_id}
-              className="py-3 flex flex-wrap items-center justify-between gap-3"
+              className="py-3.5 flex flex-wrap items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-muted font-extrabold tabular-nums">
-                  #{idx + 1}
+                <span
+                  className={`flex h-8 min-w-8 px-1.5 shrink-0 items-center justify-center gap-0.5 rounded-xl font-black tabular-nums ${
+                    idx === 0
+                      ? "bg-trophy text-[#141004]"
+                      : idx === 1
+                        ? "bg-court text-court-fg"
+                        : idx === 2
+                          ? "bg-smash text-smash-fg"
+                          : "bg-surface-muted text-muted-foreground"
+                  }`}
+                >
+                  {idx === 0 ? (
+                    <Crown className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  ) : null}
+                  <span>#{idx + 1}</span>
                 </span>
                 <div className="min-w-0">
-                  <Link
-                    href={`/players/${m.slug || m.user_id}`}
-                    className="font-bold text-sm hover:text-court truncate block"
-                  >
-                    {m.display_name}
-                  </Link>
-                  <p className="text-[11px] text-muted-foreground capitalize">
-                    {m.role.replace("_", " ")} · {m.wins}W–{m.losses}L ·{" "}
-                    {m.reliability_score}% reliable
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/players/${m.slug || m.user_id}`}
+                      className="font-extrabold text-sm hover:text-court-strong truncate"
+                    >
+                      {m.display_name}
+                    </Link>
+                    <RankTierBadge rating={m.current_rating} compact />
+                  </div>
+                  <p className="text-[11px] text-muted-foreground capitalize mt-0.5">
+                    <span className="font-semibold text-foreground/80">
+                      {m.role.replace("_", " ")}
+                    </span>{" "}
+                    · {m.wins}W–{m.losses}L · {m.reliability_score}% reliable
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-3 shrink-0">
-                <span className="text-sm font-extrabold tabular-nums">
+                <span className="text-sm font-black tabular-nums">
                   {m.current_rating.toLocaleString()} Elo
                 </span>
                 {viewer.is_owner ? (
@@ -185,14 +207,7 @@ export default function SquadDetailPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="space-y-4">
-          <div className="h-40 rounded-2xl border border-border bg-surface animate-pulse" />
-          <div className="h-48 rounded-2xl border border-border bg-surface animate-pulse" />
-        </div>
-      }
-    >
+    <Suspense fallback={<SquadDetailSkeleton />}>
       <SquadDetailContent paramsPromise={params} />
     </Suspense>
   );

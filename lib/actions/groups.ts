@@ -41,7 +41,7 @@ export async function createGroupAction(
       }),
     });
   } catch {
-    return { error: "Could not reach Project Rally API." };
+    return { error: "Could not reach Fiero API." };
   }
 
   if (!res.ok) {
@@ -117,7 +117,7 @@ export async function spawnNextSessionAction(sessionId: string): Promise<ActionS
       }
     );
   } catch {
-    return { error: "Could not reach Project Rally API." };
+    return { error: "Could not reach Fiero API." };
   }
 
   if (!res.ok) {

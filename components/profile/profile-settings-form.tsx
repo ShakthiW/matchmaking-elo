@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Check, Copy, Lock, Save } from "lucide-react";
+import { emitToast } from "@/components/ui/toast-provider";
 import {
   updateProfileSettingsAction,
   type ActionState,
@@ -28,11 +29,24 @@ export function ProfileSettingsForm({
   );
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    if (state.success) {
+      emitToast({ title: "Profile settings saved!", tone: "success" });
+    } else if (state.error) {
+      emitToast({ title: "Save failed", description: state.error, tone: "error" });
+    }
+  }, [state]);
+
   async function copyProfileLink() {
     try {
       const url = `${window.location.origin}/players/${slug}`;
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      emitToast({
+        title: "Player card link copied!",
+        description: "Share on WhatsApp so opponents can challenge you directly.",
+        tone: "success",
+      });
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Ignore clipboard failures in restricted contexts
@@ -140,7 +154,7 @@ export function ProfileSettingsForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-court px-4 py-2 text-xs font-semibold text-white hover:bg-court-strong transition-colors disabled:opacity-60"
+          className="btn-tactile-court inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold disabled:opacity-60 cursor-pointer"
         >
           <Save className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{pending ? "Saving..." : "Save settings"}</span>

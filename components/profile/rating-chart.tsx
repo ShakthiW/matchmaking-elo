@@ -49,17 +49,17 @@ export function RatingChart({
       : "";
 
   return (
-    <div className="rounded-2xl border border-border bg-surface p-5 space-y-3">
+    <div className="rally-card rounded-2xl p-5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <TrendingUp className="h-4 w-4 text-court shrink-0" aria-hidden="true" />
-          <h2 className="text-sm font-semibold">Rating Progression</h2>
+          <h2 className="text-sm font-bold">Rating Progression</h2>
         </div>
         <div className="flex items-baseline gap-2 tabular-nums">
-          <span className="text-lg font-extrabold">{currentRating.toLocaleString()}</span>
+          <span className="text-lg font-black">{currentRating.toLocaleString()}</span>
           <span
-            className={`text-xs font-semibold ${
-              lifetimeDelta >= 0 ? "text-court" : "text-red-600 dark:text-red-400"
+            className={`text-xs font-extrabold ${
+              lifetimeDelta >= 0 ? "text-court-strong" : "text-smash"
             }`}
           >
             {lifetimeDelta >= 0 ? `+${lifetimeDelta}` : lifetimeDelta} lifetime
@@ -120,9 +120,13 @@ export function RatingChart({
                 key={idx}
                 cx={c.x}
                 cy={c.y}
-                r={idx === coords.length - 1 ? 4.5 : 3}
-                className="fill-court stroke-surface"
-                strokeWidth="1.5"
+                r={idx === coords.length - 1 ? 5 : 3}
+                className={
+                  idx === coords.length - 1
+                    ? "fill-volt stroke-court"
+                    : "fill-court stroke-surface"
+                }
+                strokeWidth="1.8"
               >
                 <title>{`${c.label}: ${c.rating} Elo`}</title>
               </circle>

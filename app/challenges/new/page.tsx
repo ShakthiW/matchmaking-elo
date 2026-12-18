@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ChallengeForm } from "@/components/challenges/challenge-form";
+import { FormFieldsSkeleton } from "@/components/ui/skeletons";
 import { getColomboVenues } from "@/lib/api/rally";
 import { getCurrentSession, getPlayingAreas } from "@/lib/auth/session";
 
@@ -56,14 +57,7 @@ export default function NewChallengePage({
         </p>
 
         <div className="mt-6">
-          <Suspense
-            fallback={
-              <div className="space-y-3">
-                <div className="h-16 rounded-xl bg-surface-muted animate-pulse" />
-                <div className="h-32 rounded-xl bg-surface-muted animate-pulse" />
-              </div>
-            }
-          >
+          <Suspense fallback={<FormFieldsSkeleton rows={3} />}>
             <NewChallengeContent searchParamsPromise={searchParams} />
           </Suspense>
         </div>

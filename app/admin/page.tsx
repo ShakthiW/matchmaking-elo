@@ -8,6 +8,7 @@ import {
   RebuildRedisButton,
   UserStatusToggleButton,
 } from "@/components/admin/admin-console";
+import { AdminSkeleton } from "@/components/ui/skeletons";
 import { getAdminConsoleData } from "@/lib/api/leaderboards";
 
 export const metadata: Metadata = {
@@ -37,7 +38,7 @@ async function AdminContent() {
         <div className="flex flex-wrap justify-center gap-2 pt-1">
           <Link
             href="/"
-            className="inline-block rounded-xl bg-court px-4 py-2 text-xs font-semibold text-white"
+            className="btn-tactile-court inline-block rounded-xl px-4 py-2 text-xs font-extrabold"
           >
             Back to Home
           </Link>
@@ -195,14 +196,7 @@ async function AdminContent() {
 
 export default function AdminPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="space-y-4">
-          <div className="h-28 rounded-2xl border border-border bg-surface animate-pulse" />
-          <div className="h-56 rounded-2xl border border-border bg-surface animate-pulse" />
-        </div>
-      }
-    >
+    <Suspense fallback={<AdminSkeleton />}>
       <AdminContent />
     </Suspense>
   );

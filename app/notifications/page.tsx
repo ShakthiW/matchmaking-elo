@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Bell, CheckCheck } from "lucide-react";
 import { markAllNotificationsReadAction } from "@/lib/actions/matchmaking";
+import { NotificationsSkeleton } from "@/components/ui/skeletons";
 import { getNotifications } from "@/lib/api/matchmaking";
 
 export const metadata: Metadata = {
@@ -27,7 +28,7 @@ async function NotificationsList() {
         <p className="text-sm font-semibold">Sign in to view notifications</p>
         <Link
           href="/login"
-          className="inline-block rounded-xl bg-court px-4 py-2 text-xs font-semibold text-white"
+          className="btn-tactile-court inline-block rounded-xl px-4 py-2 text-xs font-extrabold"
         >
           Sign in
         </Link>
@@ -104,11 +105,7 @@ export default function NotificationsPage() {
           Challenge invites, counter-proposals, waitlist promotions, and match alerts.
         </p>
       </div>
-      <Suspense
-        fallback={
-          <div className="h-40 rounded-2xl border border-border bg-surface animate-pulse" />
-        }
-      >
+      <Suspense fallback={<NotificationsSkeleton />}>
         <NotificationsList />
       </Suspense>
     </div>

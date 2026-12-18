@@ -38,7 +38,7 @@ export async function submitSessionFeedbackAction(
     revalidatePath(`/sessions/${sessionId}`);
     return { success: "Anonymous feedback sent to the session host. Thank you!" };
   } catch {
-    return { error: "Could not reach Project Rally API." };
+    return { error: "Could not reach Fiero API." };
   }
 }
 

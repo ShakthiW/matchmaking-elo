@@ -1,16 +1,173 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
-  --surface: #ffffff;
-  --surface-muted: #f1f5f9;
-  --foreground: #0f172a;
-  --muted-foreground: #475569;
-  --border: #e2e8f0;
-  --court: #059669;
-  --court-strong: #047857;
-  --court-soft: #ecfdf5;
-  --accent-amber: #d97706;
+  color-scheme: light dark;
+
+  /* Raw Light / Dark Palette Pairs — BWF Electric Court */
+  --bg-light: #f3f7f5;
+  --bg-dark: #061116;
+
+  --surface-light: #ffffff;
+  --surface-dark: #0d1c24;
+
+  --surface-muted-light: #e7f0ec;
+  --surface-muted-dark: #132732;
+
+  --fg-light: #0b1915;
+  --fg-dark: #f0faf6;
+
+  --muted-light: #445e56;
+  --muted-dark: #8fb0a8;
+
+  --border-light: #cde0d8;
+  --border-dark: #1d3846;
+
+  --court-light: #008f6b;
+  --court-dark: #00d69b;
+
+  --court-strong-light: #006c50;
+  --court-strong-dark: #34f5be;
+
+  --court-fg-light: #ffffff;
+  --court-fg-dark: #042018;
+
+  --court-soft-light: #dcfce7;
+  --court-soft-dark: #0b352d;
+
+  --court-shadow-light: #005941;
+  --court-shadow-dark: #008762;
+
+  --volt-light: #c4f500;
+  --volt-dark: #ccff00;
+
+  --volt-fg-light: #0b1f17;
+  --volt-fg-dark: #071b12;
+
+  --volt-shadow-light: #89b000;
+  --volt-shadow-dark: #8ab800;
+
+  --smash-light: #e03a1e;
+  --smash-dark: #ff6347;
+
+  --smash-fg-light: #ffffff;
+  --smash-fg-dark: #1d0704;
+
+  --smash-soft-light: #ffece8;
+  --smash-soft-dark: #361717;
+
+  --smash-shadow-light: #a82712;
+  --smash-shadow-dark: #b83721;
+
+  --trophy-light: #b87200;
+  --trophy-dark: #fbbf24;
+
+  --trophy-soft-light: #fef3c7;
+  --trophy-soft-dark: #33270a;
+
+  --hero-light: #072b24;
+  --hero-dark: #0a252b;
+
+  --hero-border-light: #0e4a3e;
+  --hero-border-dark: #164d52;
+
+  --hero-fg: #f4fbf8;
+  --hero-muted: #a4d4c6;
+
+  /* Active Semantic Tokens (fallback for pre-light-dark browsers) */
+  --background: var(--bg-light);
+  --surface: var(--surface-light);
+  --surface-muted: var(--surface-muted-light);
+  --foreground: var(--fg-light);
+  --muted-foreground: var(--muted-light);
+  --border: var(--border-light);
+  --court: var(--court-light);
+  --court-strong: var(--court-strong-light);
+  --court-fg: var(--court-fg-light);
+  --court-soft: var(--court-soft-light);
+  --court-shadow: var(--court-shadow-light);
+  --volt: var(--volt-light);
+  --volt-fg: var(--volt-fg-light);
+  --volt-shadow: var(--volt-shadow-light);
+  --smash: var(--smash-light);
+  --smash-fg: var(--smash-fg-light);
+  --smash-soft: var(--smash-soft-light);
+  --smash-shadow: var(--smash-shadow-light);
+  --trophy: var(--trophy-light);
+  --trophy-soft: var(--trophy-soft-light);
+  --accent-amber: var(--trophy);
+  --hero: var(--hero-light);
+  --hero-border: var(--hero-border-light);
+  --grid-line: rgba(196, 245, 0, 0.08);
+
+  /* Reflect user meta[name="color-scheme"] override in CSS */
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  /* Fallback media query for browsers without light-dark() */
+  @media (prefers-color-scheme: dark) {
+    --background: var(--bg-dark);
+    --surface: var(--surface-dark);
+    --surface-muted: var(--surface-muted-dark);
+    --foreground: var(--fg-dark);
+    --muted-foreground: var(--muted-dark);
+    --border: var(--border-dark);
+    --court: var(--court-dark);
+    --court-strong: var(--court-strong-dark);
+    --court-fg: var(--court-fg-dark);
+    --court-soft: var(--court-soft-dark);
+    --court-shadow: var(--court-shadow-dark);
+    --volt: var(--volt-dark);
+    --volt-fg: var(--volt-fg-dark);
+    --volt-shadow: var(--volt-shadow-dark);
+    --smash: var(--smash-dark);
+    --smash-fg: var(--smash-fg-dark);
+    --smash-soft: var(--smash-soft-dark);
+    --smash-shadow: var(--smash-shadow-dark);
+    --trophy: var(--trophy-dark);
+    --trophy-soft: var(--trophy-soft-dark);
+    --hero: var(--hero-dark);
+    --hero-border: var(--hero-border-dark);
+  }
+
+  /* Modern CSS light-dark() automatically follows color-scheme (including manual override) */
+  @supports (color: light-dark(white, black)) {
+    --background: light-dark(var(--bg-light), var(--bg-dark));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --surface-muted: light-dark(var(--surface-muted-light), var(--surface-muted-dark));
+    --foreground: light-dark(var(--fg-light), var(--fg-dark));
+    --muted-foreground: light-dark(var(--muted-light), var(--muted-dark));
+    --border: light-dark(var(--border-light), var(--border-dark));
+    --court: light-dark(var(--court-light), var(--court-dark));
+    --court-strong: light-dark(var(--court-strong-light), var(--court-strong-dark));
+    --court-fg: light-dark(var(--court-fg-light), var(--court-fg-dark));
+    --court-soft: light-dark(var(--court-soft-light), var(--court-soft-dark));
+    --court-shadow: light-dark(var(--court-shadow-light), var(--court-shadow-dark));
+    --volt: light-dark(var(--volt-light), var(--volt-dark));
+    --volt-fg: light-dark(var(--volt-fg-light), var(--volt-fg-dark));
+    --volt-shadow: light-dark(var(--volt-shadow-light), var(--volt-shadow-dark));
+    --smash: light-dark(var(--smash-light), var(--smash-dark));
+    --smash-fg: light-dark(var(--smash-fg-light), var(--smash-fg-dark));
+    --smash-soft: light-dark(var(--smash-soft-light), var(--smash-soft-dark));
+    --smash-shadow: light-dark(var(--smash-shadow-light), var(--smash-shadow-dark));
+    --trophy: light-dark(var(--trophy-light), var(--trophy-dark));
+    --trophy-soft: light-dark(var(--trophy-soft-light), var(--trophy-soft-dark));
+    --hero: light-dark(var(--hero-light), var(--hero-dark));
+    --hero-border: light-dark(var(--hero-border-light), var(--hero-border-dark));
+  }
+
+  accent-color: var(--court);
+}
+
+/* Explicit attribute fallback for pre-light-dark browsers */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 @theme inline {
@@ -22,25 +179,22 @@
   --color-border: var(--border);
   --color-court: var(--court);
   --color-court-strong: var(--court-strong);
+  --color-court-fg: var(--court-fg);
   --color-court-soft: var(--court-soft);
+  --color-volt: var(--volt);
+  --color-volt-fg: var(--volt-fg);
+  --color-smash: var(--smash);
+  --color-smash-fg: var(--smash-fg);
+  --color-smash-soft: var(--smash-soft);
+  --color-trophy: var(--trophy);
+  --color-trophy-soft: var(--trophy-soft);
   --color-accent-amber: var(--accent-amber);
+  --color-hero: var(--hero);
+  --color-hero-border: var(--hero-border);
+  --color-hero-fg: var(--hero-fg);
+  --color-hero-muted: var(--hero-muted);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #090d11;
-    --surface: #111820;
-    --surface-muted: #18222d;
-    --foreground: #f1f5f9;
-    --muted-foreground: #94a3b8;
-    --border: #1e293b;
-    --court: #10b981;
-    --court-strong: #34d399;
-    --court-soft: #064e3b;
-    --accent-amber: #f59e0b;
-  }
 }
 
 body {
@@ -50,12 +204,159 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+::selection {
+  background: var(--volt);
+  color: var(--volt-fg);
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* React 19 View Transitions — reduced-motion safe */
+/* Hybrid BWF Electric Court Visual Primitives */
+.court-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.rally-hero {
+  background-color: var(--hero);
+  border: 1px solid var(--hero-border);
+  color: var(--hero-fg);
+  background-image:
+    radial-gradient(circle at 92% 14%, color-mix(in oklab, var(--volt) 16%, transparent), transparent 46%),
+    radial-gradient(circle at 8% 92%, color-mix(in oklab, var(--court) 24%, transparent), transparent 48%),
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: auto, auto, 28px 28px, 28px 28px;
+}
+
+.rally-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(6, 17, 22, 0.04);
+}
+
+.btn-tactile-court {
+  background: var(--court);
+  color: var(--court-fg);
+  box-shadow: 0 3px 0 0 var(--court-shadow);
+  transition: transform 110ms ease, box-shadow 110ms ease, filter 110ms ease;
+}
+.btn-tactile-court:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+.btn-tactile-court:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 var(--court-shadow);
+}
+
+.btn-tactile-volt {
+  background: var(--volt);
+  color: var(--volt-fg);
+  box-shadow: 0 3px 0 0 var(--volt-shadow);
+  transition: transform 110ms ease, box-shadow 110ms ease, filter 110ms ease;
+}
+.btn-tactile-volt:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+.btn-tactile-volt:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 var(--volt-shadow);
+}
+
+.btn-tactile-smash {
+  background: var(--smash);
+  color: var(--smash-fg);
+  box-shadow: 0 3px 0 0 var(--smash-shadow);
+  transition: transform 110ms ease, box-shadow 110ms ease, filter 110ms ease;
+}
+.btn-tactile-smash:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+.btn-tactile-smash:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 var(--smash-shadow);
+}
+
+/* Native <dialog> scroll containment & backdrop (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(6, 17, 22, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+/* Sleek mobile horizontal tab strips */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Smooth BWF Electric Court Skeleton Shimmer */
+@keyframes rally-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-box {
+  background: linear-gradient(
+    110deg,
+    var(--surface-muted) 25%,
+    color-mix(in oklab, var(--court) 12%, var(--surface-muted)) 50%,
+    var(--surface-muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: rally-shimmer 1.6s ease-in-out infinite;
+}
+
+.skeleton-hero-box {
+  background: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0.08) 25%,
+    rgba(204, 255, 0, 0.14) 50%,
+    rgba(255, 255, 255, 0.08) 75%
+  );
+  background-size: 200% 100%;
+  animation: rally-shimmer 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .skeleton-box,
+  .skeleton-hero-box {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .rally-hero,
+  .rally-card,
+  .btn-tactile-court,
+  .btn-tactile-volt,
+  .btn-tactile-smash {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+}
+
+/* Reduced-motion safe */
+@media (prefers-reduced-motion: reduce) {
+  .btn-tactile-court,
+  .btn-tactile-volt,
+  .btn-tactile-smash {
+    transition: none;
+  }
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {

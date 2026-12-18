@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Info, Trophy } from "lucide-react";
+import { Crown, Info, Trophy } from "lucide-react";
+import { RankTierBadge } from "@/components/ui/rank-tier-badge";
+import { LeaderboardContentSkeleton } from "@/components/ui/skeletons";
 import { getLeaderboard } from "@/lib/api/leaderboards";
 
 export const metadata: Metadata = {
@@ -36,8 +38,11 @@ async function LeaderboardContent({
   return (
     <div className="space-y-5">
       {/* Scope & Pool Filter Bars */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Leaderboard scope" className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <nav
+          aria-label="Leaderboard scope"
+          className="flex gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:overflow-visible"
+        >
           {SCOPES.map((s) => {
             const active = scope === s.id;
             return (
@@ -45,10 +50,10 @@ async function LeaderboardContent({
                 key={s.id}
                 href={`/ranks?scope=${s.id}&pool=${pool}`}
                 aria-current={active ? "page" : undefined}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                   active
-                    ? "bg-court text-white shadow-sm"
-                    : "border border-border bg-surface text-muted-foreground hover:text-foreground"
+                    ? "bg-court text-court-fg shadow-xs"
+                    : "border border-border bg-surface text-muted-foreground hover:text-foreground hover:border-court/40"
                 }`}
               >
                 {s.label}
@@ -59,7 +64,7 @@ async function LeaderboardContent({
 
         <nav
           aria-label="Eligibility pool"
-          className="flex flex-wrap gap-1 rounded-xl border border-border bg-surface p-1"
+          className="flex gap-1 overflow-x-auto no-scrollbar rounded-xl border border-border bg-surface p-1 sm:flex-wrap"
         >
           {POOLS.map((p) => {
             const active = pool === p.id;
@@ -68,9 +73,9 @@ async function LeaderboardContent({
                 key={p.id}
                 href={`/ranks?scope=${scope}&pool=${p.id}`}
                 aria-current={active ? "page" : undefined}
-                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
                   active
-                    ? "bg-surface-muted text-foreground font-semibold"
+                    ? "bg-court-soft text-court-strong font-bold"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -81,31 +86,25 @@ async function LeaderboardContent({
         </nav>
       </div>
 
-      <div className="flex items-start gap-2.5 rounded-xl border border-border bg-surface-muted/70 px-4 py-3 text-xs text-muted-foreground">
-        <Info className="h-4 w-4 text-court shrink-0 mt-0.5" aria-hidden="true" />
-        <p>
-          <strong className="text-foreground">Shared Competition Ranking:</strong> Tied
-          Elo ratings share the same rank. Players graduate from{" "}
-          <span className="font-medium text-foreground">Provisional</span> to{" "}
-          <span className="font-medium text-foreground">Established</span> after 10
-          confirmed ranked singles matches.{" "}
-          <span className="font-medium text-foreground">Active (90d)</span> requires ≥3
-          ranked matches in the last 90 days.
-        </p>
-      </div>
-
       {/* Sticky Self Standing Card */}
       {data?.my_entry ? (
-        <div className="rounded-2xl border border-court/40 bg-court-soft/50 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="rally-hero rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-court text-white font-extrabold tabular-nums">
+            <span className="flex h-10 min-w-10 px-2 items-center justify-center rounded-xl bg-volt text-volt-fg font-black tabular-nums text-sm">
               {data.my_entry.rank > 0 ? `#${data.my_entry.rank}` : "—"}
             </span>
             <div>
-              <p className="font-bold text-foreground">
-                Your Standing · {data.my_entry.display_name}
-              </p>
-              <p className="text-muted-foreground capitalize">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-extrabold text-hero-fg text-sm">
+                  Your Standing · {data.my_entry.display_name}
+                </p>
+                <RankTierBadge
+                  rating={data.my_entry.current_rating}
+                  compact
+                  onHero
+                />
+              </div>
+              <p className="text-hero-muted capitalize mt-0.5">
                 {data.my_entry.status} · {data.my_entry.confirmed_matches} ranked{" "}
                 {data.my_entry.confirmed_matches === 1 ? "match" : "matches"}
                 {data.my_entry.rank === 0
@@ -115,21 +114,34 @@ async function LeaderboardContent({
             </div>
           </div>
           <div className="text-right tabular-nums">
-            <span className="block text-base font-extrabold text-foreground">
+            <span className="block text-lg font-black text-hero-fg">
               {data.my_entry.current_rating.toLocaleString()} Elo
             </span>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-[11px] text-volt font-bold">
               {data.my_entry.wins}W–{data.my_entry.losses}L ({data.my_entry.win_percentage}%)
             </span>
           </div>
         </div>
       ) : null}
 
+      <div className="flex items-start gap-2.5 rounded-xl border border-border bg-surface-muted/70 px-4 py-3 text-xs text-muted-foreground">
+        <Info className="h-4 w-4 text-court shrink-0 mt-0.5" aria-hidden="true" />
+        <p>
+          <strong className="text-foreground">Shared Competition Ranking:</strong> Tied
+          Elo ratings share the same rank. Players graduate from{" "}
+          <span className="font-semibold text-foreground">Provisional</span> to{" "}
+          <span className="font-semibold text-foreground">Established</span> after 10
+          confirmed ranked singles matches.{" "}
+          <span className="font-semibold text-foreground">Active (90d)</span> requires ≥3
+          ranked matches in the last 90 days.
+        </p>
+      </div>
+
       {/* Leaderboard Table */}
       {!data || data.entries.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-surface p-10 text-center space-y-2">
-          <Trophy className="mx-auto h-8 w-8 text-accent-amber" aria-hidden="true" />
-          <h2 className="text-base font-semibold">No eligible players in this pool yet</h2>
+        <div className="rally-card rounded-2xl border-dashed p-10 text-center space-y-2">
+          <Trophy className="mx-auto h-8 w-8 text-trophy" aria-hidden="true" />
+          <h2 className="text-base font-bold">No eligible players in this pool yet</h2>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
             {pool === "established" || pool === "active"
               ? "Players need 10 confirmed ranked singles matches to enter the Established ladder. Switch to All Pilot or Provisional to see early Colombo standings."
@@ -137,67 +149,71 @@ async function LeaderboardContent({
           </p>
         </div>
       ) : (
-        <div className="rounded-2xl border border-border bg-surface overflow-hidden">
+        <div className="rally-card rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-border bg-surface-muted/60 text-muted-foreground">
+              <thead className="border-b border-border bg-surface-muted/70 text-muted-foreground">
                 <tr>
-                  <th className="py-3 pl-4 pr-2 font-semibold">Rank</th>
-                  <th className="py-3 px-3 font-semibold">Player</th>
-                  <th className="py-3 px-3 font-semibold text-right">Elo</th>
-                  <th className="py-3 px-3 font-semibold text-right hidden sm:table-cell">
+                  <th className="py-3 pl-4 pr-2 font-bold">Rank</th>
+                  <th className="py-3 px-3 font-bold">Player</th>
+                  <th className="py-3 px-3 font-bold text-right">Elo</th>
+                  <th className="py-3 px-3 font-bold text-right hidden sm:table-cell">
                     Matches
                   </th>
-                  <th className="py-3 px-3 font-semibold text-right hidden sm:table-cell">
+                  <th className="py-3 px-3 font-bold text-right hidden sm:table-cell">
                     W–L
                   </th>
-                  <th className="py-3 pl-3 pr-4 font-semibold text-right">Form</th>
+                  <th className="py-3 pl-3 pr-4 font-bold text-right">Form</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {data.entries.map((entry) => (
                   <tr
                     key={entry.user_id}
-                    className="hover:bg-surface-muted/40 transition-colors"
+                    className={`transition-colors ${
+                      entry.rank === 1
+                        ? "bg-trophy-soft/35 hover:bg-trophy-soft/55"
+                        : "hover:bg-surface-muted/45"
+                    }`}
                   >
-                    <td className="py-3.5 pl-4 pr-2 font-extrabold tabular-nums">
+                    <td className="py-3.5 pl-4 pr-2 font-black tabular-nums">
                       <span
-                        className={`inline-flex h-7 min-w-7 items-center justify-center rounded-lg px-1.5 ${
+                        className={`inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-xl px-2 ${
                           entry.rank === 1
-                            ? "bg-amber-500/20 text-amber-700 dark:text-amber-300"
-                            : entry.rank <= 3
-                              ? "bg-court-soft text-court-strong"
-                              : "text-muted-foreground"
+                            ? "bg-trophy text-[#141004]"
+                            : entry.rank === 2
+                              ? "bg-court text-court-fg"
+                              : entry.rank === 3
+                                ? "bg-smash text-smash-fg"
+                                : "bg-surface-muted text-muted-foreground"
                         }`}
                       >
-                        #{entry.rank}
+                        {entry.rank === 1 ? (
+                          <Crown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        ) : null}
+                        <span>#{entry.rank}</span>
                       </span>
                     </td>
                     <td className="py-3.5 px-3">
-                      <Link
-                        href={`/players/${entry.slug}`}
-                        className="font-bold text-sm hover:text-court transition-colors block"
-                      >
-                        {entry.display_name}
-                      </Link>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/players/${entry.slug}`}
+                          className="font-extrabold text-sm hover:text-court-strong transition-colors"
+                        >
+                          {entry.display_name}
+                        </Link>
+                        <RankTierBadge rating={entry.current_rating} compact />
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
                         <span>{entry.city}</span>
                         <span>·</span>
-                        <span
-                          className={`rounded-full px-1.5 py-0.25 font-medium capitalize ${
-                            entry.status === "established"
-                              ? "bg-court-soft text-court-strong"
-                              : "bg-surface-muted text-muted-foreground"
-                          }`}
-                        >
-                          {entry.status}
-                        </span>
+                        <span className="capitalize font-medium">{entry.status}</span>
                         {entry.distance_km !== undefined ? (
                           <span className="tabular-nums">· ~{entry.distance_km}km</span>
                         ) : null}
                       </div>
                     </td>
-                    <td className="py-3.5 px-3 text-right font-extrabold text-sm tabular-nums">
+                    <td className="py-3.5 px-3 text-right font-black text-base tabular-nums">
                       {entry.current_rating.toLocaleString()}
                     </td>
                     <td className="py-3.5 px-3 text-right text-muted-foreground tabular-nums hidden sm:table-cell">
@@ -211,10 +227,10 @@ async function LeaderboardContent({
                         {(entry.recent_form ?? []).slice(-5).map((f, idx) => (
                           <span
                             key={idx}
-                            className={`inline-flex h-5 w-5 items-center justify-center rounded text-[10px] font-bold ${
+                            className={`inline-flex h-5.5 w-5.5 items-center justify-center rounded-md text-[10px] font-extrabold ${
                               f === "W"
                                 ? "bg-court-soft text-court-strong"
-                                : "bg-red-500/10 text-red-600 dark:text-red-400"
+                                : "bg-smash-soft text-smash"
                             }`}
                           >
                             {f}
@@ -240,22 +256,26 @@ export default function RanksPage({
 }) {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Leaderboards</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Tie-aware competitive badminton singles rankings powered by PostgreSQL + Redis
-          Sorted Sets.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-extrabold uppercase tracking-wider text-court-strong">
+            Colombo Pilot · Season 1
+          </p>
+          <h1 className="mt-0.5 text-2xl font-black tracking-tight sm:text-3xl">
+            Leaderboards
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Tie-aware competitive badminton singles rankings powered by PostgreSQL + Redis
+            Sorted Sets.
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-trophy-soft px-3 py-1.5 text-xs font-extrabold text-trophy">
+          <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>BWF 3×15 &amp; 3×21 Elo</span>
+        </span>
       </div>
 
-      <Suspense
-        fallback={
-          <div className="space-y-4">
-            <div className="h-10 rounded-full bg-surface-muted animate-pulse" />
-            <div className="h-52 rounded-2xl border border-border bg-surface animate-pulse" />
-          </div>
-        }
-      >
+      <Suspense fallback={<LeaderboardContentSkeleton />}>
         <LeaderboardContent searchParamsPromise={searchParams} />
       </Suspense>
     </div>

@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { RatingChart } from "@/components/profile/rating-chart";
 import { SafetyActions } from "@/components/profile/safety-actions";
+import { RankTierBadge } from "@/components/ui/rank-tier-badge";
+import { ProfileSkeleton } from "@/components/ui/skeletons";
 import { getPlayerHistory } from "@/lib/api/leaderboards";
 import { getPublicPlayerProfile } from "@/lib/auth/session";
 
@@ -38,15 +40,15 @@ async function PublicPlayerView({
 
   if (result.state === "blocked") {
     return (
-      <div className="rounded-2xl border border-border bg-surface p-10 text-center space-y-3">
+      <div className="rally-card rounded-2xl p-10 text-center space-y-3">
         <Ban className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
-        <h1 className="text-lg font-semibold">Profile unavailable</h1>
+        <h1 className="text-lg font-bold">Profile unavailable</h1>
         <p className="text-xs text-muted-foreground max-w-sm mx-auto">
           {result.message}
         </p>
         <Link
           href="/discover"
-          className="inline-block rounded-xl bg-surface-muted px-4 py-2 text-xs font-semibold"
+          className="inline-block rounded-xl bg-surface-muted px-4 py-2 text-xs font-bold"
         >
           Back to Discover
         </Link>
@@ -56,9 +58,9 @@ async function PublicPlayerView({
 
   if (result.state === "private" || result.state === "players_only") {
     return (
-      <div className="rounded-2xl border border-border bg-surface p-10 text-center space-y-3">
+      <div className="rally-card rounded-2xl p-10 text-center space-y-3">
         <Lock className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
-        <h1 className="text-lg font-semibold">
+        <h1 className="text-lg font-bold">
           {result.state === "players_only" ? "Sign in required" : "Private player profile"}
         </h1>
         <p className="text-xs text-muted-foreground max-w-sm mx-auto">
@@ -67,7 +69,7 @@ async function PublicPlayerView({
         {result.state === "players_only" ? (
           <Link
             href="/login"
-            className="inline-block rounded-xl bg-court px-4 py-2 text-xs font-semibold text-white"
+            className="btn-tactile-court inline-block rounded-xl px-4 py-2 text-xs font-extrabold"
           >
             Sign in
           </Link>
@@ -78,13 +80,13 @@ async function PublicPlayerView({
 
   if (result.state === "not_found") {
     return (
-      <div className="rounded-2xl border border-border bg-surface p-10 text-center space-y-3">
+      <div className="rally-card rounded-2xl p-10 text-center space-y-3">
         <UserX className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
-        <h1 className="text-lg font-semibold">Player not found</h1>
+        <h1 className="text-lg font-bold">Player not found</h1>
         <p className="text-xs text-muted-foreground">{result.message}</p>
         <Link
           href="/discover"
-          className="inline-block rounded-xl bg-surface-muted px-4 py-2 text-xs font-semibold"
+          className="inline-block rounded-xl bg-surface-muted px-4 py-2 text-xs font-bold"
         >
           Browse Colombo Players
         </Link>
@@ -97,29 +99,30 @@ async function PublicPlayerView({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-border bg-surface p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="rally-hero rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-court text-white font-bold text-xl">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-volt text-volt-fg font-black text-xl">
             {initials(profile.display_name)}
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-hero-fg">
                 {profile.display_name}
               </h1>
-              <span className="rounded-full bg-court-soft px-2.5 py-0.5 text-[11px] font-medium text-court-strong capitalize">
+              <RankTierBadge rating={rating.current_rating} compact onHero />
+              <span className="rounded-full bg-white/15 border border-white/20 px-2.5 py-0.5 text-[11px] font-bold text-hero-fg capitalize">
                 {rating.status}
               </span>
             </div>
-            <p className="mt-1 text-xs text-muted-foreground flex items-center gap-1.5">
-              <MapPin className="h-3.5 w-3.5 text-court" aria-hidden="true" />
+            <p className="mt-1 text-xs text-hero-muted flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 text-volt shrink-0" aria-hidden="true" />
               <span>
                 {profile.city} · {profile.district} ·{" "}
                 <span className="capitalize">{profile.experience_category}</span>
               </span>
             </p>
             {profile.bio ? (
-              <p className="mt-1.5 text-xs text-foreground/80 max-w-lg">{profile.bio}</p>
+              <p className="mt-1.5 text-xs text-hero-fg/90 max-w-lg">{profile.bio}</p>
             ) : null}
           </div>
         </div>
@@ -127,14 +130,14 @@ async function PublicPlayerView({
         {viewer.is_self ? (
           <Link
             href="/profile"
-            className="inline-flex items-center justify-center rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-xs font-semibold"
+            className="inline-flex items-center justify-center rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-bold text-hero-fg hover:bg-white/15"
           >
             Edit my profile
           </Link>
         ) : (
           <Link
             href={`/challenges/new?opponent=${encodeURIComponent(profile.user_id)}&name=${encodeURIComponent(profile.display_name)}`}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-court px-5 py-2.5 text-sm font-semibold text-white hover:bg-court-strong transition-colors"
+            className="btn-tactile-volt inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-extrabold"
           >
             <Swords className="h-4 w-4" aria-hidden="true" />
             <span>Challenge player</span>
@@ -144,30 +147,30 @@ async function PublicPlayerView({
 
       {/* Stats */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border border-border bg-surface p-4">
-          <p className="text-xs text-muted-foreground">Singles Elo</p>
-          <p className="mt-1 text-2xl font-extrabold tabular-nums">
+        <div className="rally-card rounded-2xl p-4">
+          <p className="text-xs font-semibold text-muted-foreground">Singles Elo</p>
+          <p className="mt-1 text-2xl font-black tabular-nums">
             {rating.current_rating.toLocaleString()}
           </p>
         </div>
-        <div className="rounded-2xl border border-border bg-surface p-4">
-          <p className="text-xs text-muted-foreground">Record (W–L)</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums">
+        <div className="rally-card rounded-2xl p-4">
+          <p className="text-xs font-semibold text-muted-foreground">Record (W–L)</p>
+          <p className="mt-1 text-2xl font-black tabular-nums">
             {rating.wins}–{rating.losses}
           </p>
           <p className="text-[11px] text-muted-foreground tabular-nums">
             {rating.win_percentage ?? 0}% win rate
           </p>
         </div>
-        <div className="rounded-2xl border border-border bg-surface p-4">
-          <p className="text-xs text-muted-foreground">Ranked Matches</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums">
+        <div className="rally-card rounded-2xl p-4">
+          <p className="text-xs font-semibold text-muted-foreground">Ranked Matches</p>
+          <p className="mt-1 text-2xl font-black tabular-nums">
             {rating.confirmed_matches}
           </p>
         </div>
-        <div className="rounded-2xl border border-border bg-surface p-4">
-          <p className="text-xs text-muted-foreground">Reliability</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-court">
+        <div className="rally-card rounded-2xl p-4">
+          <p className="text-xs font-semibold text-muted-foreground">Reliability</p>
+          <p className="mt-1 text-2xl font-black tabular-nums text-court-strong">
             {profile.reliability_score}%
           </p>
         </div>
@@ -181,8 +184,8 @@ async function PublicPlayerView({
 
       {/* Confirmed Match History */}
       {history && history.recent_matches.length > 0 ? (
-        <section className="rounded-2xl border border-border bg-surface p-5 space-y-3">
-          <h2 className="text-sm font-semibold flex items-center gap-2">
+        <section className="rally-card rounded-2xl p-5 space-y-3">
+          <h2 className="text-sm font-bold flex items-center gap-2">
             <History className="h-4 w-4 text-court" aria-hidden="true" />
             <span>Recent Confirmed Matches</span>
           </h2>
@@ -195,25 +198,23 @@ async function PublicPlayerView({
                 >
                   <div className="flex items-center gap-2">
                     <span
-                      className={`inline-flex h-6 w-6 items-center justify-center rounded font-bold ${
+                      className={`inline-flex h-6 w-6 items-center justify-center rounded-md font-black ${
                         m.result === "W"
                           ? "bg-court-soft text-court-strong"
-                          : "bg-red-500/10 text-red-600 dark:text-red-400"
+                          : "bg-smash-soft text-smash"
                       }`}
                     >
                       {m.result}
                     </span>
-                    <span className="font-semibold">vs {m.opponent_name}</span>
+                    <span className="font-bold">vs {m.opponent_name}</span>
                     <span className="text-muted-foreground tabular-nums">
                       ({m.score_line})
                     </span>
                   </div>
                   {m.rating_delta !== null && m.rating_delta !== undefined ? (
                     <span
-                      className={`font-bold tabular-nums ${
-                        m.rating_delta >= 0
-                          ? "text-court"
-                          : "text-red-600 dark:text-red-400"
+                      className={`font-extrabold tabular-nums ${
+                        m.rating_delta >= 0 ? "text-court-strong" : "text-smash"
                       }`}
                     >
                       {m.rating_delta >= 0 ? `+${m.rating_delta}` : m.rating_delta}
@@ -227,13 +228,13 @@ async function PublicPlayerView({
       ) : null}
 
       {/* Playing areas & verified note */}
-      <div className="rounded-2xl border border-border bg-surface p-5 space-y-3">
-        <h2 className="text-sm font-semibold">Preferred Colombo Playing Zones</h2>
+      <div className="rally-card rounded-2xl p-5 space-y-3">
+        <h2 className="text-sm font-bold">Preferred Colombo Playing Zones</h2>
         <div className="flex flex-wrap gap-1.5">
           {profile.playing_areas.map((area) => (
             <span
               key={area.code}
-              className="rounded-full bg-surface-muted px-3 py-1 text-xs font-medium"
+              className="rounded-full bg-court-soft px-3 py-1 text-xs font-bold text-court-strong"
             >
               {area.name}
             </span>
@@ -261,16 +262,8 @@ export default function PublicPlayerPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="space-y-4">
-          <div className="h-32 rounded-2xl border border-border bg-surface animate-pulse" />
-          <div className="h-24 rounded-2xl border border-border bg-surface animate-pulse" />
-        </div>
-      }
-    >
+    <Suspense fallback={<ProfileSkeleton />}>
       <PublicPlayerView paramsPromise={params} />
     </Suspense>
   );
 }
-

@@ -88,7 +88,7 @@ export function DisputeResolutionRow({ dispute }: { dispute: AdminDispute }) {
               type="button"
               disabled={pending}
               onClick={() => decide("confirm")}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-court px-3.5 py-2 text-xs font-semibold text-white hover:bg-court-strong disabled:opacity-60"
+              className="btn-tactile-court inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold disabled:opacity-60 cursor-pointer"
             >
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Confirm Score &amp; Settle Elo</span>
@@ -180,7 +180,7 @@ export function AuditedRatingAdjustmentForm({ users }: { users: AdminUser[] }) {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-xl bg-court px-4 py-2 text-xs font-semibold text-white hover:bg-court-strong disabled:opacity-60"
+        className="btn-tactile-court rounded-xl px-4 py-2 text-xs font-extrabold disabled:opacity-60 cursor-pointer"
       >
         {pending ? "Applying..." : "Append Audited Adjustment"}
       </button>

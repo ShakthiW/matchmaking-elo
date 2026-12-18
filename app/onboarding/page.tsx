@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
+import { FormFieldsSkeleton } from "@/components/ui/skeletons";
 import { getCurrentSession, getPlayingAreas } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -41,14 +42,7 @@ export default function OnboardingPage() {
         </p>
 
         <div className="mt-6">
-          <Suspense
-            fallback={
-              <div className="space-y-4">
-                <div className="h-24 rounded-xl bg-surface-muted animate-pulse" />
-                <div className="h-36 rounded-xl bg-surface-muted animate-pulse" />
-              </div>
-            }
-          >
+          <Suspense fallback={<FormFieldsSkeleton rows={3} />}>
             <OnboardingContent />
           </Suspense>
         </div>

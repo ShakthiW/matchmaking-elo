@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SquadForm } from "@/components/squads/squad-form";
+import { FormFieldsSkeleton } from "@/components/ui/skeletons";
 import { getCurrentSession, getPlayingAreas } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -32,11 +33,7 @@ export default function NewSquadPage() {
           weekly sessions, and track your internal Squad Elo Ladder.
         </p>
         <div className="mt-6">
-          <Suspense
-            fallback={
-              <div className="h-48 rounded-xl bg-surface-muted animate-pulse" />
-            }
-          >
+          <Suspense fallback={<FormFieldsSkeleton rows={2} />}>
             <NewSquadContent />
           </Suspense>
         </div>

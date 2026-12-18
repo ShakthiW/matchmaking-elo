@@ -89,7 +89,7 @@ export async function registerAction(
       }),
     });
   } catch {
-    return { error: "Cannot reach Project Rally API. Make sure the Go backend is running." };
+    return { error: "Cannot reach Fiero API. Make sure the Go backend is running." };
   }
 
   if (!res.ok) {
@@ -123,7 +123,7 @@ export async function loginAction(
       body: JSON.stringify({ email, password }),
     });
   } catch {
-    return { error: "Cannot reach Project Rally API. Make sure the Go backend is running." };
+    return { error: "Cannot reach Fiero API. Make sure the Go backend is running." };
   }
 
   if (!res.ok) {
@@ -205,7 +205,7 @@ export async function completeOnboardingAction(
       }),
     });
   } catch {
-    return { error: "Could not reach Project Rally API." };
+    return { error: "Could not reach Fiero API." };
   }
 
   if (!res.ok) {

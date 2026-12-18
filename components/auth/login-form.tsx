@@ -55,14 +55,14 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-court px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-court-strong disabled:opacity-60"
+        className="btn-tactile-court w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold disabled:opacity-60 cursor-pointer"
       >
         <LogIn className="h-4 w-4" aria-hidden="true" />
         <span>{pending ? "Signing in..." : "Sign in"}</span>
       </button>
 
       <p className="text-center text-xs text-muted-foreground">
-        New to Project Rally?{" "}
+        New to Fiero?{" "}
         <Link href="/register" className="font-semibold text-court hover:underline">
           Create your 18+ player account
         </Link>

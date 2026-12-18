@@ -1,7 +1,17 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { Check, CheckCircle2, Copy, Share2, Sparkles, UserMinus, UserPlus } from "lucide-react";
+import { useOptimistic, useState, useTransition } from "react";
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  Share2,
+  Sparkles,
+  UserMinus,
+  UserPlus,
+} from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { emitToast } from "@/components/ui/toast-provider";
 import {
   cancelSessionAction,
   rsvpSessionAction,
@@ -25,6 +35,8 @@ export function SessionRSVPControls({
   whatsappText: string;
 }) {
   const [pending, startTransition] = useTransition();
+  const [cancelling, startCancelTransition] = useTransition();
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [feedback, setFeedback] = useState<{ error?: string; success?: string }>({});
   const [copiedWA, setCopiedWA] = useState(false);
 
@@ -32,6 +44,23 @@ export function SessionRSVPControls({
     startTransition(async () => {
       const res = await rsvpSessionAction(sessionId, action);
       setFeedback(res);
+      if (res.error) {
+        emitToast({ title: "RSVP update failed", description: res.error, tone: "error" });
+      } else if (res.success) {
+        emitToast({ title: res.success, tone: "success" });
+      }
+    });
+  }
+
+  function confirmCancelSession() {
+    startCancelTransition(async () => {
+      await cancelSessionAction(sessionId);
+      setConfirmCancelOpen(false);
+      emitToast({
+        title: "Session cancelled",
+        description: "Confirmed & waitlisted players have been notified.",
+        tone: "info",
+      });
     });
   }
 
@@ -40,21 +69,30 @@ export function SessionRSVPControls({
       const url = window.location.href;
       await navigator.clipboard.writeText(`${whatsappText}\n${url}`);
       setCopiedWA(true);
+      emitToast({
+        title: "WhatsApp poll copied!",
+        description: "Paste directly into your Colombo badminton group chat.",
+        tone: "success",
+      });
       setTimeout(() => setCopiedWA(false), 2500);
     } catch {
-      // ignore clipboard errors
+      emitToast({
+        title: "Could not access clipboard",
+        description: "Copy the page URL manually to share.",
+        tone: "error",
+      });
     }
   }
 
   return (
     <div className="space-y-3">
       {feedback.error ? (
-        <p className="rounded-xl bg-red-500/10 px-3.5 py-2 text-xs text-red-700 dark:text-red-300">
+        <p className="rounded-xl bg-smash text-smash-fg px-3.5 py-2 text-xs font-semibold">
           {feedback.error}
         </p>
       ) : null}
       {feedback.success ? (
-        <p className="rounded-xl bg-court-soft px-3.5 py-2 text-xs font-medium text-court-strong">
+        <p className="rounded-xl bg-volt text-volt-fg px-3.5 py-2 text-xs font-extrabold">
           {feedback.success}
         </p>
       ) : null}
@@ -66,7 +104,7 @@ export function SessionRSVPControls({
               type="button"
               disabled={pending}
               onClick={() => triggerRSVP("out")}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-muted px-4 py-2.5 text-xs font-semibold hover:border-red-500/40 hover:text-red-600 transition-colors disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-bold text-hero-fg hover:border-smash hover:bg-smash hover:text-smash-fg transition-colors disabled:opacity-60 cursor-pointer"
             >
               <UserMinus className="h-4 w-4" aria-hidden="true" />
               <span>
@@ -82,7 +120,7 @@ export function SessionRSVPControls({
               type="button"
               disabled={pending}
               onClick={() => triggerRSVP("in")}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-court px-5 py-2.5 text-sm font-semibold text-white hover:bg-court-strong transition-colors disabled:opacity-60"
+              className="btn-tactile-volt inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm font-extrabold disabled:opacity-60 cursor-pointer"
             >
               <UserPlus className="h-4 w-4" aria-hidden="true" />
               <span>
@@ -99,31 +137,43 @@ export function SessionRSVPControls({
         <button
           type="button"
           onClick={copyWhatsApp}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-4 py-2.5 text-xs font-semibold hover:bg-surface-muted transition-colors"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-bold text-hero-fg hover:bg-white/15 transition-colors cursor-pointer"
         >
           {copiedWA ? (
             <>
-              <Check className="h-4 w-4 text-court" aria-hidden="true" />
+              <Check className="h-4 w-4 text-volt" aria-hidden="true" />
               <span>Copied for WhatsApp!</span>
             </>
           ) : (
             <>
-              <Share2 className="h-4 w-4 text-court" aria-hidden="true" />
+              <Share2 className="h-4 w-4 text-volt" aria-hidden="true" />
               <span>Copy WhatsApp Poll</span>
-              <Copy className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+              <Copy className="h-3.5 w-3.5 text-hero-muted" aria-hidden="true" />
             </>
           )}
         </button>
 
         {isOrganizer && !isCancelled ? (
-          <form action={cancelSessionAction.bind(null, sessionId)}>
+          <>
             <button
-              type="submit"
-              className="rounded-xl border border-border px-3.5 py-2.5 text-xs font-medium text-muted-foreground hover:text-red-600"
+              type="button"
+              onClick={() => setConfirmCancelOpen(true)}
+              className="rounded-xl border border-white/20 px-3.5 py-2.5 text-xs font-semibold text-hero-muted hover:text-smash hover:border-smash/50 transition-colors cursor-pointer"
             >
               Cancel session
             </button>
-          </form>
+            <ConfirmDialog
+              open={confirmCancelOpen}
+              title="Cancel this badminton session?"
+              description="This will close RSVP spots and notify everyone currently confirmed or waitlisted. This action cannot be undone."
+              confirmLabel="Yes, Cancel Session"
+              cancelLabel="Keep Session"
+              tone="danger"
+              pending={cancelling}
+              onConfirm={confirmCancelSession}
+              onCancel={() => setConfirmCancelOpen(false)}
+            />
+          </>
         ) : null}
       </div>
     </div>
@@ -144,6 +194,11 @@ export function GenerateMatchesButton({
     startTransition(async () => {
       const res = await generateSessionMatchesAction(sessionId);
       setFeedback(res);
+      if (res.error) {
+        emitToast({ title: "Pairing failed", description: res.error, tone: "error" });
+      } else if (res.success) {
+        emitToast({ title: "Courts paired by Elo!", description: res.success, tone: "celebrate" });
+      }
     });
   }
 
@@ -153,7 +208,7 @@ export function GenerateMatchesButton({
         type="button"
         disabled={pending || disabled}
         onClick={run}
-        className="inline-flex items-center gap-1.5 rounded-xl bg-court px-4 py-2 text-xs font-semibold text-white hover:bg-court-strong transition-colors disabled:opacity-50"
+        className="btn-tactile-court inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold disabled:opacity-50 cursor-pointer"
       >
         <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
         <span>
@@ -161,10 +216,10 @@ export function GenerateMatchesButton({
         </span>
       </button>
       {feedback.error ? (
-        <p className="text-xs text-red-600 dark:text-red-400">{feedback.error}</p>
+        <p className="text-xs text-smash">{feedback.error}</p>
       ) : null}
       {feedback.success ? (
-        <p className="text-xs font-medium text-court">{feedback.success}</p>
+        <p className="text-xs font-semibold text-court-strong">{feedback.success}</p>
       ) : null}
     </div>
   );
@@ -180,16 +235,26 @@ export function PaymentToggleButton({
   currentStatus: string;
 }) {
   const [pending, startTransition] = useTransition();
-  const isPaid = currentStatus === "paid";
+  const [optimisticStatus, setOptimisticStatus] = useOptimistic(
+    currentStatus,
+    (_state, nextStatus: string) => nextStatus
+  );
+  const isPaid = optimisticStatus === "paid";
 
   function toggle() {
+    const nextStatus = isPaid ? "unpaid" : "paid";
     startTransition(async () => {
+      setOptimisticStatus(nextStatus);
       await updateSessionPaymentAction(
         sessionId,
         userId,
-        isPaid ? "unpaid" : "paid",
-        isPaid ? "" : "Marked by host"
+        nextStatus,
+        nextStatus === "paid" ? "Marked by host" : ""
       );
+      emitToast({
+        title: nextStatus === "paid" ? "Marked Paid" : "Marked Unpaid",
+        tone: "success",
+      });
     });
   }
 
@@ -198,15 +263,14 @@ export function PaymentToggleButton({
       type="button"
       disabled={pending}
       onClick={toggle}
-      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-60 ${
+      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors disabled:opacity-70 cursor-pointer ${
         isPaid
           ? "bg-court-soft text-court-strong hover:bg-border/50"
-          : "border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-court-soft hover:text-court-strong"
+          : "border border-trophy/40 bg-trophy-soft text-trophy hover:bg-court-soft hover:text-court-strong"
       }`}
     >
       <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-      <span>{pending ? "..." : isPaid ? "Paid" : "Mark Paid"}</span>
+      <span>{isPaid ? "Paid" : "Mark Paid"}</span>
     </button>
   );
 }
-

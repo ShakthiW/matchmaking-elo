@@ -10,11 +10,22 @@ import {
   Crown,
   MapPin,
   Scale,
+  Sparkles,
   TrendingUp,
 } from "lucide-react";
 import { ConfirmDisputePanel } from "@/components/matches/confirm-dispute-panel";
 import { ScoreRecorder } from "@/components/matches/score-recorder";
+import { ShareMatchResultButton } from "@/components/matches/share-result-button";
+import { getEloTier } from "@/components/ui/rank-tier-badge";
+import { MatchDetailSkeleton } from "@/components/ui/skeletons";
 import { getMatchDetail } from "@/lib/api/matches";
+
+function estimateZeroSumStakes(ratingA: number, ratingB: number, k = 32) {
+  const expectedA = 1 / (1 + Math.pow(10, (ratingB - ratingA) / 400));
+  const winDeltaA = Math.max(1, Math.round(k * (1 - expectedA)));
+  const winDeltaB = Math.max(1, Math.round(k * expectedA));
+  return { winDeltaA, winDeltaB };
+}
 
 export const metadata: Metadata = {
   title: "Match Detail",
@@ -33,32 +44,32 @@ function statusMeta(status: string, matchType: string) {
     case "rating_processed":
       return {
         label: "Officially Confirmed & Rated",
-        tone: "bg-court-soft text-court-strong border-court/30",
+        tone: "bg-volt text-volt-fg border-transparent",
       };
     case "confirmed":
       return {
         label: matchType === "casual" ? "Confirmed (Casual · Unranked)" : "Confirmed",
-        tone: "bg-court-soft text-court-strong border-court/30",
+        tone: "bg-volt text-volt-fg border-transparent",
       };
     case "awaiting_confirmation":
       return {
         label: "Score Submitted · Awaiting Opponent Confirmation",
-        tone: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
+        tone: "bg-trophy text-[#141004] border-transparent",
       };
     case "disputed":
       return {
         label: "Disputed · Ratings Frozen Pending Review",
-        tone: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30",
+        tone: "bg-smash text-smash-fg border-transparent",
       };
     case "cancelled":
       return {
         label: "Cancelled (No Elo Change)",
-        tone: "bg-surface-muted text-muted-foreground border-border",
+        tone: "bg-white/15 text-hero-fg border-white/20",
       };
     default:
       return {
         label: "Scheduled · Ready to Play",
-        tone: "bg-surface-muted text-foreground border-border",
+        tone: "bg-white/15 text-hero-fg border-white/20",
       };
   }
 }
@@ -73,11 +84,11 @@ async function MatchDetailContent({
 
   if (!detail) {
     return (
-      <div className="rounded-2xl border border-border bg-surface p-10 text-center space-y-3">
-        <h1 className="text-lg font-semibold">Match not found</h1>
+      <div className="rally-card rounded-2xl p-10 text-center space-y-3">
+        <h1 className="text-lg font-bold">Match not found</h1>
         <Link
           href="/matches"
-          className="inline-block rounded-xl bg-court px-4 py-2 text-xs font-semibold text-white"
+          className="btn-tactile-court inline-block rounded-xl px-4 py-2 text-xs font-extrabold"
         >
           Back to Matches
         </Link>
@@ -105,13 +116,55 @@ async function MatchDetailContent({
   };
 
   const txByPlayer = new Map(txs.map((t) => [t.player_id, t]));
+  const isFinalized =
+    match.status === "confirmed" || match.status === "rating_processed";
+  const isRanked = match.match_type === "ranked";
+  const estK =
+    sideA && sideB
+      ? sideA.rating_status === "provisional" && sideB.rating_status === "provisional"
+        ? 40
+        : sideA.rating_status === "provisional" || sideB.rating_status === "provisional"
+          ? 32
+          : 24
+      : 32;
+  const stakes =
+    !isFinalized && isRanked && sideA && sideB
+      ? estimateZeroSumStakes(sideA.current_rating, sideB.current_rating, estK)
+      : null;
+
+  const tierUpPlayer = txs.find(
+    (t) =>
+      t.rating_delta > 0 &&
+      getEloTier(t.rating_after).id !== getEloTier(t.rating_before).id
+  );
+  const tierUpInfo = tierUpPlayer
+    ? {
+        name:
+          participants.find((p) => p.user_id === tierUpPlayer.player_id)
+            ?.display_name ?? "Player",
+        tier: getEloTier(tierUpPlayer.rating_after),
+        after: tierUpPlayer.rating_after,
+      }
+    : null;
+
+  const winnerParticipant =
+    match.winner_side === "A" ? sideA : match.winner_side === "B" ? sideB : undefined;
+  const loserParticipant =
+    match.winner_side === "A" ? sideB : match.winner_side === "B" ? sideA : undefined;
+  const scoreLine = games.map((g) => `${g.score_a}-${g.score_b}`).join(", ");
+  const winnerTx = winnerParticipant ? txByPlayer.get(winnerParticipant.user_id) : undefined;
+  const shareSummary = isFinalized && winnerParticipant && loserParticipant
+    ? `🏸 Fiero · ${isRanked ? "Ranked" : "Casual"} ${profileName}\n👑 ${winnerParticipant.display_name} def. ${loserParticipant.display_name} (${scoreLine})${
+        winnerTx ? `\n⚡ Elo: +${winnerTx.rating_delta} → ${winnerTx.rating_after} Elo` : ""
+      }\n📍 ${match.venue_snapshot?.venue_name ?? "Colombo"}`
+    : "";
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-2">
         <Link
           href="/matches"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Back to Matches</span>
@@ -120,18 +173,18 @@ async function MatchDetailContent({
         {match.session_id ? (
           <Link
             href={`/sessions/${match.session_id}`}
-            className="text-xs font-semibold text-court hover:underline"
+            className="text-xs font-extrabold text-court-strong hover:underline"
           >
             View Group Session →
           </Link>
         ) : null}
       </div>
 
-      {/* Status & Matchup Banner */}
-      <section className="rounded-2xl border border-border bg-surface p-6 space-y-5">
+      {/* Floodlit Stadium Head-to-Head Matchup Banner */}
+      <section className="rally-hero rounded-3xl p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${badge.tone}`}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-extrabold ${badge.tone}`}
           >
             {match.status === "rating_processed" || match.status === "confirmed" ? (
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -143,7 +196,7 @@ async function MatchDetailContent({
             <span>{badge.label}</span>
           </span>
 
-          <span className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide">
+          <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-hero-fg">
             {match.match_type} Singles
           </span>
         </div>
@@ -161,33 +214,33 @@ async function MatchDetailContent({
             return (
               <div
                 key={side}
-                className={`${idx === 0 ? "col-span-5" : "col-span-5 col-start-7"} rounded-2xl border p-4 text-center space-y-1 ${
+                className={`${idx === 0 ? "col-span-5" : "col-span-5 col-start-7"} rounded-2xl border p-4 text-center space-y-1.5 ${
                   isWinner
-                    ? "border-court/50 bg-court-soft/40"
-                    : "border-border bg-surface-muted/40"
+                    ? "border-volt/60 bg-white/12"
+                    : "border-white/15 bg-white/6"
                 }`}
               >
                 {isWinner ? (
                   <Crown
-                    className="mx-auto h-4 w-4 text-accent-amber"
+                    className="mx-auto h-4.5 w-4.5 text-trophy"
                     aria-label="Match winner"
                   />
                 ) : null}
                 <Link
                   href={`/players/${p?.slug || p?.user_id || ""}`}
-                  className="block text-sm sm:text-base font-bold hover:text-court truncate"
+                  className="block text-sm sm:text-base font-extrabold text-hero-fg hover:text-volt truncate"
                 >
                   {p?.display_name ?? `Player ${side}`}
                 </Link>
-                <p className="text-xs text-muted-foreground tabular-nums">
+                <p className="text-xs text-hero-muted tabular-nums">
                   {tx ? `${tx.rating_before} → ${tx.rating_after}` : `${p?.current_rating ?? 1200} Elo`}
                 </p>
                 {tx ? (
                   <span
-                    className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+                    className={`inline-block rounded-lg px-2 py-0.5 text-[11px] font-extrabold tabular-nums ${
                       tx.rating_delta >= 0
-                        ? "bg-court-soft text-court-strong"
-                        : "bg-red-500/10 text-red-600 dark:text-red-400"
+                        ? "bg-volt text-volt-fg"
+                        : "bg-smash text-smash-fg"
                     }`}
                   >
                     {tx.rating_delta >= 0 ? `+${tx.rating_delta}` : tx.rating_delta} Elo
@@ -196,35 +249,66 @@ async function MatchDetailContent({
               </div>
             );
           })}
-          <div className="col-span-1 col-start-6 row-start-1 text-center text-xs font-extrabold text-muted-foreground">
+          <div className="col-span-1 col-start-6 row-start-1 text-center text-xs font-black text-volt">
             VS
           </div>
         </div>
 
         {/* Metadata Strip */}
-        <div className="grid gap-2 sm:grid-cols-3 pt-4 border-t border-border text-xs text-muted-foreground">
+        <div className="grid gap-2 sm:grid-cols-3 pt-4 border-t border-white/15 text-xs text-hero-muted">
           <p className="flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5 text-court shrink-0" aria-hidden="true" />
+            <Calendar className="h-3.5 w-3.5 text-volt shrink-0" aria-hidden="true" />
             <span>{formatSLTime(match.scheduled_at)}</span>
           </p>
           <p className="flex items-center gap-1.5">
-            <MapPin className="h-3.5 w-3.5 text-court shrink-0" aria-hidden="true" />
+            <MapPin className="h-3.5 w-3.5 text-volt shrink-0" aria-hidden="true" />
             <span className="truncate">
               {match.venue_snapshot?.venue_name ?? "Colombo venue"}
             </span>
           </p>
           <p className="flex items-center gap-1.5">
-            <Scale className="h-3.5 w-3.5 text-court shrink-0" aria-hidden="true" />
+            <Scale className="h-3.5 w-3.5 text-volt shrink-0" aria-hidden="true" />
             <span>{profileName}</span>
           </p>
         </div>
+
+        {stakes && sideA && sideB ? (
+          <div className="rounded-xl border border-volt/30 bg-white/8 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-extrabold text-volt flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Ranked Elo Stakes (K={estK})</span>
+            </span>
+            <span className="text-hero-fg tabular-nums">
+              {sideA.display_name.split(" ")[0]} win: <strong>+{stakes.winDeltaA}</strong> ·{" "}
+              {sideB.display_name.split(" ")[0]} win: <strong>+{stakes.winDeltaB}</strong>
+            </span>
+          </div>
+        ) : null}
+
+        {isFinalized && shareSummary ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            {tierUpInfo ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-trophy px-3 py-1 text-xs font-extrabold text-[#141004]">
+                <Crown className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  Tier Up! {tierUpInfo.name} reached {tierUpInfo.tier.name} ({tierUpInfo.after} Elo)
+                </span>
+              </span>
+            ) : (
+              <span className="text-xs text-hero-muted">
+                Result verified by both players
+              </span>
+            )}
+            <ShareMatchResultButton summaryText={shareSummary} />
+          </div>
+        ) : null}
       </section>
 
       {/* Submitted / Confirmed Game-by-Game Scoreboard */}
       {games.length > 0 ? (
-        <section className="rounded-2xl border border-border bg-surface p-5 space-y-3">
+        <section className="rally-card rounded-2xl p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">Game Scores</h2>
+            <h2 className="text-sm font-bold">Game Scores</h2>
             {match.duration_minutes ? (
               <span className="text-xs text-muted-foreground tabular-nums">
                 Duration: {match.duration_minutes} mins
@@ -236,9 +320,9 @@ async function MatchDetailContent({
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-border text-muted-foreground">
-                  <th className="py-2 text-left font-medium">Player</th>
+                  <th className="py-2 text-left font-bold">Player</th>
                   {games.map((g) => (
-                    <th key={g.id} className="py-2 text-center font-medium tabular-nums">
+                    <th key={g.id} className="py-2 text-center font-bold tabular-nums">
                       Game {g.game_number}
                     </th>
                   ))}
@@ -246,28 +330,34 @@ async function MatchDetailContent({
               </thead>
               <tbody className="divide-y divide-border font-semibold tabular-nums">
                 <tr>
-                  <td className="py-2.5 pr-4">{sideA?.display_name ?? "Player A"}</td>
+                  <td className="py-2.5 pr-4 font-bold">{sideA?.display_name ?? "Player A"}</td>
                   {games.map((g) => (
-                    <td
-                      key={g.id}
-                      className={`py-2.5 text-center text-sm ${
-                        g.score_a > g.score_b ? "text-court font-bold" : "text-muted-foreground"
-                      }`}
-                    >
-                      {g.score_a}
+                    <td key={g.id} className="py-2.5 text-center">
+                      <span
+                        className={`inline-flex min-w-8 justify-center rounded-lg px-2 py-0.5 text-sm ${
+                          g.score_a > g.score_b
+                            ? "bg-court-soft text-court-strong font-black"
+                            : "text-muted-foreground"
+                        }`}
+                      >
+                        {g.score_a}
+                      </span>
                     </td>
                   ))}
                 </tr>
                 <tr>
-                  <td className="py-2.5 pr-4">{sideB?.display_name ?? "Player B"}</td>
+                  <td className="py-2.5 pr-4 font-bold">{sideB?.display_name ?? "Player B"}</td>
                   {games.map((g) => (
-                    <td
-                      key={g.id}
-                      className={`py-2.5 text-center text-sm ${
-                        g.score_b > g.score_a ? "text-court font-bold" : "text-muted-foreground"
-                      }`}
-                    >
-                      {g.score_b}
+                    <td key={g.id} className="py-2.5 text-center">
+                      <span
+                        className={`inline-flex min-w-8 justify-center rounded-lg px-2 py-0.5 text-sm ${
+                          g.score_b > g.score_a
+                            ? "bg-court-soft text-court-strong font-black"
+                            : "text-muted-foreground"
+                        }`}
+                      >
+                        {g.score_b}
+                      </span>
                     </td>
                   ))}
                 </tr>
@@ -295,7 +385,7 @@ async function MatchDetailContent({
       {match.status === "awaiting_confirmation" &&
       viewer.is_participant &&
       !viewer.can_confirm_or_dispute ? (
-        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 text-xs text-amber-700 dark:text-amber-300">
+        <div className="rounded-2xl border border-trophy/35 bg-trophy-soft p-4 text-xs font-medium text-trophy">
           You submitted this result. Ratings stay unchanged until your opponent reviews
           and confirms the score (silence never auto-confirms).
         </div>
@@ -317,9 +407,9 @@ async function MatchDetailContent({
 
       {/* Official Elo Rating Settlement Ledger */}
       {txs.length > 0 ? (
-        <section className="rounded-2xl border border-court/30 bg-surface p-5 space-y-3">
+        <section className="rally-card rounded-2xl border-court/35 p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <h2 className="text-sm font-semibold flex items-center gap-2">
+            <h2 className="text-sm font-bold flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-court shrink-0" aria-hidden="true" />
               <span>Elo Rating Settlement (Immutable Ledger)</span>
             </h2>
@@ -336,19 +426,20 @@ async function MatchDetailContent({
                   key={t.id}
                   className="rounded-xl border border-border bg-surface-muted/50 p-3.5 text-xs space-y-1"
                 >
-                  <div className="flex items-center justify-between font-semibold">
+                  <div className="flex items-center justify-between font-bold">
                     <span>{p?.display_name ?? "Player"}</span>
                     <span
-                      className={`tabular-nums ${
-                        t.rating_delta >= 0 ? "text-court" : "text-red-600 dark:text-red-400"
+                      className={`tabular-nums font-extrabold ${
+                        t.rating_delta >= 0 ? "text-court-strong" : "text-smash"
                       }`}
                     >
                       {t.rating_delta >= 0 ? `+${t.rating_delta}` : t.rating_delta}
                     </span>
                   </div>
                   <p className="text-muted-foreground tabular-nums">
-                    {t.rating_before} → <strong className="text-foreground">{t.rating_after}</strong>{" "}
-                    · Expected {(t.expected_score * 100).toFixed(1)}%
+                    {t.rating_before} →{" "}
+                    <strong className="text-foreground">{t.rating_after}</strong> · Expected{" "}
+                    {(t.expected_score * 100).toFixed(1)}%
                   </p>
                 </div>
               );
@@ -359,8 +450,8 @@ async function MatchDetailContent({
 
       {/* Dispute Details Card */}
       {dispute ? (
-        <section className="rounded-2xl border border-red-500/30 bg-red-500/5 p-5 space-y-2 text-xs">
-          <h2 className="text-sm font-semibold text-red-700 dark:text-red-300">
+        <section className="rounded-2xl border border-smash/35 bg-smash-soft p-5 space-y-2 text-xs">
+          <h2 className="text-sm font-bold text-smash">
             Active Score Dispute ({dispute.status})
           </h2>
           <p>
@@ -379,16 +470,8 @@ export default function MatchDetailPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="space-y-4">
-          <div className="h-48 rounded-2xl border border-border bg-surface animate-pulse" />
-          <div className="h-56 rounded-2xl border border-border bg-surface animate-pulse" />
-        </div>
-      }
-    >
+    <Suspense fallback={<MatchDetailSkeleton />}>
       <MatchDetailContent paramsPromise={params} />
     </Suspense>
   );
 }
-

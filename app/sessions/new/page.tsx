@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SessionForm } from "@/components/sessions/session-form";
+import { FormFieldsSkeleton } from "@/components/ui/skeletons";
 import { getGroups } from "@/lib/api/groups";
 import { getColomboVenues } from "@/lib/api/rally";
 import { getCurrentSession, getPlayingAreas } from "@/lib/auth/session";
@@ -57,11 +58,7 @@ export default function NewSessionPage({
         </p>
 
         <div className="mt-6">
-          <Suspense
-            fallback={
-              <div className="h-64 rounded-xl bg-surface-muted animate-pulse" />
-            }
-          >
+          <Suspense fallback={<FormFieldsSkeleton rows={4} />}>
             <NewSessionContent searchParamsPromise={searchParams} />
           </Suspense>
         </div>

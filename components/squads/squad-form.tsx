@@ -19,7 +19,7 @@ export function SquadForm({ areas }: { areas: PlayingArea[] }) {
       {state.error ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300"
+          className="flex items-start gap-2 rounded-xl border border-smash/30 bg-smash-soft p-3 text-xs text-smash"
         >
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{state.error}</span>
@@ -34,6 +34,7 @@ export function SquadForm({ areas }: { areas: PlayingArea[] }) {
           id="sq-name"
           name="name"
           type="text"
+          autoComplete="organization"
           required
           minLength={3}
           maxLength={80}
@@ -95,7 +96,7 @@ export function SquadForm({ areas }: { areas: PlayingArea[] }) {
       <button
         type="submit"
         disabled={pending}
-        className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-court px-5 py-3 text-sm font-semibold text-white hover:bg-court-strong transition-colors disabled:opacity-60"
+        className="btn-tactile-court w-full inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-extrabold disabled:opacity-60 cursor-pointer"
       >
         <Users className="h-4 w-4" aria-hidden="true" />
         <span>{pending ? "Creating squad..." : "Create Colombo Squad"}</span>

@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useMemo, useState } from "react";
 import { AlertCircle, Calendar, Info, MapPin, Swords } from "lucide-react";
 import { createChallengeAction } from "@/lib/actions/matchmaking";
 import type { ActionState } from "@/lib/actions/identity";
 import type { PlayingArea } from "@/lib/auth/session";
 import type { Venue } from "@/lib/api/rally";
+import { getColomboQuickTimes, matchAreaForVenue } from "@/lib/utils/quick-times";
 
 const initialState: ActionState = {};
 
@@ -34,6 +35,22 @@ export function ChallengeForm({
     initialState
   );
   const [matchType, setMatchType] = useState<"ranked" | "casual">("ranked");
+  const quickTimes = useMemo(() => getColomboQuickTimes(), []);
+  const [proposedAt, setProposedAt] = useState(() => defaultFutureDateTime());
+  const [venueId, setVenueId] = useState(venues[0]?.id ?? "");
+  const [playingArea, setPlayingArea] = useState(() => {
+    const matched = venues[0] ? matchAreaForVenue(venues[0].area, areas) : undefined;
+    return matched?.name ?? areas[3]?.name ?? "Colombo 07 (Cinnamon Gardens)";
+  });
+
+  function handleVenueChange(nextVenueId: string) {
+    setVenueId(nextVenueId);
+    const v = venues.find((item) => item.id === nextVenueId);
+    if (v) {
+      const matched = matchAreaForVenue(v.area, areas);
+      if (matched) setPlayingArea(matched.name);
+    }
+  }
 
   return (
     <form action={formAction} className="space-y-5">
@@ -102,12 +119,29 @@ export function ChallengeForm({
             <Calendar className="h-3.5 w-3.5 text-court" aria-hidden="true" />
             <span>Proposed date &amp; time (SLST)</span>
           </label>
+          <div className="flex flex-wrap gap-1.5">
+            {quickTimes.map((qt) => (
+              <button
+                key={qt.label}
+                type="button"
+                onClick={() => setProposedAt(qt.value)}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-bold border transition-colors cursor-pointer ${
+                  proposedAt === qt.value
+                    ? "border-court bg-court-soft text-court-strong"
+                    : "border-border bg-surface-muted/60 text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {qt.label}
+              </button>
+            ))}
+          </div>
           <input
             id="ch-datetime"
             name="proposed_at"
             type="datetime-local"
             required
-            defaultValue={defaultFutureDateTime()}
+            value={proposedAt}
+            onChange={(e) => setProposedAt(e.target.value)}
             className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-court"
           />
         </div>
@@ -124,7 +158,8 @@ export function ChallengeForm({
             id="ch-area"
             name="playing_area"
             required
-            defaultValue={areas[3]?.name ?? "Colombo 07 (Cinnamon Gardens)"}
+            value={playingArea}
+            onChange={(e) => setPlayingArea(e.target.value)}
             className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-court"
           >
             {areas.map((a) => (
@@ -144,7 +179,8 @@ export function ChallengeForm({
           <select
             id="ch-venue"
             name="venue_id"
-            defaultValue={venues[0]?.id ?? ""}
+            value={venueId}
+            onChange={(e) => handleVenueChange(e.target.value)}
             className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-court"
           >
             <option value="">Custom / Court to be agreed</option>
@@ -196,7 +232,7 @@ export function ChallengeForm({
       <button
         type="submit"
         disabled={pending}
-        className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-court px-5 py-3 text-sm font-semibold text-white hover:bg-court-strong transition-colors disabled:opacity-60"
+        className="btn-tactile-court w-full inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-extrabold disabled:opacity-60 cursor-pointer"
       >
         <Swords className="h-4 w-4" aria-hidden="true" />
         <span>

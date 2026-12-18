@@ -25,6 +25,7 @@ import {
   AttendeeFeedbackForm,
   OrganizerFeedbackCard,
 } from "@/components/sessions/session-feedback-panel";
+import { SessionDetailSkeleton } from "@/components/ui/skeletons";
 import { getSessionMessages } from "@/lib/api/groups";
 import { getSessionFeedbackSummary } from "@/lib/api/leaderboards";
 import { getSessionDetail } from "@/lib/api/matchmaking";
@@ -51,14 +52,14 @@ async function SessionDetailView({
 
   if (!detail) {
     return (
-      <div className="rounded-2xl border border-border bg-surface p-10 text-center space-y-3">
-        <h1 className="text-lg font-semibold">Session not found</h1>
+      <div className="rally-card rounded-2xl p-10 text-center space-y-3">
+        <h1 className="text-lg font-bold">Session not found</h1>
         <p className="text-xs text-muted-foreground">
           This session may have been removed or the link is invalid.
         </p>
         <Link
           href="/discover?tab=sessions"
-          className="inline-block rounded-xl bg-court px-4 py-2 text-xs font-semibold text-white"
+          className="btn-tactile-court inline-block rounded-xl px-4 py-2 text-xs font-extrabold"
         >
           Browse Colombo Sessions
         </Link>
@@ -86,26 +87,26 @@ async function SessionDetailView({
 
   return (
     <div className="space-y-6">
-      {/* Header Card */}
-      <section className="rounded-2xl border border-border bg-surface p-6 space-y-4">
+      {/* Stadium Session Header Card */}
+      <section className="rally-hero rounded-3xl p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase ${
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase ${
                 isCancelled
-                  ? "bg-red-500/10 text-red-600"
+                  ? "bg-smash text-smash-fg"
                   : isFull
-                    ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                    : "bg-court-soft text-court-strong"
+                    ? "bg-trophy text-[#141004]"
+                    : "bg-volt text-volt-fg"
               }`}
             >
               {isCancelled ? "Cancelled" : isFull ? "Full · Waitlist Open" : "Open"}
             </span>
-            <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium capitalize">
+            <span className="rounded-full bg-white/12 border border-white/20 px-2.5 py-0.5 text-[11px] font-bold capitalize text-hero-fg">
               {session.match_type}
             </span>
             {session.recurrence_rule && session.recurrence_rule !== "none" ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-court-soft/70 px-2.5 py-0.5 text-[11px] font-medium text-court-strong capitalize">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-0.5 text-[11px] font-bold text-volt capitalize">
                 <Repeat className="h-3 w-3" aria-hidden="true" />
                 {session.recurrence_rule}
               </span>
@@ -113,24 +114,24 @@ async function SessionDetailView({
             {detail.group_name ? (
               <Link
                 href={`/squads/${detail.group_slug || session.group_id}`}
-                className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-muted/70 px-2.5 py-0.5 text-[11px] font-semibold text-foreground hover:border-court/50 hover:text-court transition-colors"
+                className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-hero-fg hover:border-volt hover:text-volt transition-colors"
               >
-                <Users className="h-3 w-3 text-court" aria-hidden="true" />
+                <Users className="h-3 w-3 text-volt" aria-hidden="true" />
                 <span>{detail.group_name}</span>
               </Link>
             ) : null}
             {session.min_elo || session.max_elo ? (
-              <span className="rounded-full border border-court/30 px-2.5 py-0.5 text-[11px] font-medium text-court tabular-nums">
+              <span className="rounded-full border border-volt/40 px-2.5 py-0.5 text-[11px] font-bold text-volt tabular-nums">
                 Elo {session.min_elo ?? "Any"} – {session.max_elo ?? "Any"}
               </span>
             ) : null}
           </div>
 
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-hero-muted">
             Hosted by{" "}
             <Link
               href={`/players/${detail.organizer_slug || session.organizer_id}`}
-              className="font-semibold text-foreground hover:text-court"
+              className="font-bold text-hero-fg hover:text-volt"
             >
               {detail.organizer_name}
             </Link>
@@ -138,21 +139,23 @@ async function SessionDetailView({
         </div>
 
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{session.title}</h1>
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-hero-fg">
+            {session.title}
+          </h1>
           {session.description ? (
-            <p className="mt-1.5 text-sm text-muted-foreground">
+            <p className="mt-1.5 text-sm text-hero-muted">
               {session.description}
             </p>
           ) : null}
         </div>
 
-        <div className="grid gap-2.5 sm:grid-cols-2 text-xs text-muted-foreground">
+        <div className="grid gap-2.5 sm:grid-cols-2 text-xs text-hero-muted">
           <p className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-court shrink-0" aria-hidden="true" />
+            <Calendar className="h-4 w-4 text-volt shrink-0" aria-hidden="true" />
             <span>{formatSLTime(session.starts_at)} (SLST)</span>
           </p>
           <p className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-court shrink-0" aria-hidden="true" />
+            <MapPin className="h-4 w-4 text-volt shrink-0" aria-hidden="true" />
             <span>
               {session.venue_name} · {session.playing_area}
             </span>
@@ -162,19 +165,22 @@ async function SessionDetailView({
         {/* Capacity Progress Bar */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold tabular-nums">
+            <span className="font-bold tabular-nums text-hero-fg">
               {confirmed.length} / {session.max_players} spots confirmed
             </span>
-            <span className="text-muted-foreground tabular-nums">
+            <span className="text-hero-muted tabular-nums">
               {waitlist.length} waitlisted
             </span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/15">
             <div
-              className={`h-full rounded-full transition-all ${
-                isFull ? "bg-accent-amber" : "bg-court"
-              }`}
-              style={{ width: `${fillPct}%` }}
+              className="h-full rounded-full transition-all"
+              style={{
+                width: `${fillPct}%`,
+                background: isFull
+                  ? "var(--trophy)"
+                  : "linear-gradient(90deg, var(--volt) 0%, var(--court) 100%)",
+              }}
             />
           </div>
         </div>
@@ -421,14 +427,7 @@ export default function SessionDetailPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="space-y-4">
-          <div className="h-56 rounded-2xl border border-border bg-surface animate-pulse" />
-          <div className="h-40 rounded-2xl border border-border bg-surface animate-pulse" />
-        </div>
-      }
-    >
+    <Suspense fallback={<SessionDetailSkeleton />}>
       <SessionDetailView paramsPromise={params} />
     </Suspense>
   );

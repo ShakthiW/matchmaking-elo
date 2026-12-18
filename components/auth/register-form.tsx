@@ -101,7 +101,7 @@ export function RegisterForm() {
             className="mt-0.5 h-4 w-4 rounded border-border accent-court"
           />
           <span className="leading-snug">
-            I confirm I am 18 or older and explicitly consent to Project Rally processing
+            I confirm I am 18 or older and explicitly consent to Fiero processing
             my player profile and match records under the Sri Lanka PDPA privacy policy.
           </span>
         </label>
@@ -110,7 +110,7 @@ export function RegisterForm() {
       <button
         type="submit"
         disabled={pending}
-        className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-court px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-court-strong disabled:opacity-60"
+        className="btn-tactile-court w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold disabled:opacity-60 cursor-pointer"
       >
         <UserPlus className="h-4 w-4" aria-hidden="true" />
         <span>{pending ? "Creating account..." : "Create player account"}</span>

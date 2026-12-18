@@ -45,7 +45,7 @@ export async function submitMatchResultAction(
       success: "Result submitted! Your opponent has been notified to confirm.",
     };
   } catch {
-    return { error: "Could not reach Project Rally API." };
+    return { error: "Could not reach Fiero API." };
   }
 }
 
@@ -88,7 +88,7 @@ export async function confirmMatchResultAction(
         : "Casual match result confirmed!",
     };
   } catch {
-    return { error: "Could not reach Project Rally API." };
+    return { error: "Could not reach Fiero API." };
   }
 }
 
@@ -121,7 +121,7 @@ export async function disputeMatchResultAction(
         "Match disputed. Ratings are frozen and no Elo changes will occur until admin review.",
     };
   } catch {
-    return { error: "Could not reach Project Rally API." };
+    return { error: "Could not reach Fiero API." };
   }
 }
 
@@ -144,7 +144,7 @@ export async function cancelMatchAction(matchId: string): Promise<ActionState> {
     revalidatePath("/matches");
     return { success: "Match cancelled (no Elo impact)." };
   } catch {
-    return { error: "Could not reach Project Rally API." };
+    return { error: "Could not reach Fiero API." };
   }
 }
 
@@ -174,7 +174,7 @@ export async function generateSessionMatchesAction(
       success: `Generated ${data.created_count ?? 1} Elo-balanced court matchup(s)!`,
     };
   } catch {
-    return { error: "Could not reach Project Rally API." };
+    return { error: "Could not reach Fiero API." };
   }
 }
 
