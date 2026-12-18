@@ -15,7 +15,7 @@ import { SafetyActions } from "@/components/profile/safety-actions";
 import { RankTierBadge } from "@/components/ui/rank-tier-badge";
 import { ProfileSkeleton } from "@/components/ui/skeletons";
 import { getPlayerHistory } from "@/lib/api/leaderboards";
-import { getPublicPlayerProfile } from "@/lib/auth/session";
+import { getPublicPlayerProfile, requireSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Player Profile",
@@ -35,7 +35,7 @@ async function PublicPlayerView({
 }: {
   paramsPromise: Promise<{ id: string }>;
 }) {
-  const { id } = await paramsPromise;
+  const [, { id }] = await Promise.all([requireSession(), paramsPromise]);
   const result = await getPublicPlayerProfile(id);
 
   if (result.state === "blocked") {

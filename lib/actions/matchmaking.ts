@@ -21,6 +21,7 @@ export async function createChallengeAction(
   if (!token) redirect("/login");
 
   const mode = String(formData.get("mode") ?? "direct");
+  const sportId = String(formData.get("sport_id") ?? "badminton").trim();
   const opponentId = String(formData.get("opponent_id") ?? "").trim();
   const matchType = String(formData.get("match_type") ?? "ranked");
   const scoringProfileId = String(
@@ -46,6 +47,7 @@ export async function createChallengeAction(
       },
       body: JSON.stringify({
         mode,
+        sport_id: sportId,
         opponent_id: mode === "direct" && opponentId ? opponentId : null,
         match_type: matchType,
         scoring_profile_id: scoringProfileId,
@@ -140,6 +142,7 @@ export async function createSessionAction(
   const description = String(formData.get("description") ?? "").trim();
   const groupId = String(formData.get("group_id") ?? "").trim();
   const recurrenceRule = String(formData.get("recurrence_rule") ?? "none").trim();
+  const sportId = String(formData.get("sport_id") ?? "badminton").trim();
   const formatId = String(formData.get("format_id") ?? "badminton_singles").trim();
   const matchType = String(formData.get("match_type") ?? "ranked");
   const scoringProfileId = String(
@@ -172,6 +175,7 @@ export async function createSessionAction(
         description,
         group_id: groupId || null,
         recurrence_rule: recurrenceRule,
+        sport_id: sportId,
         format_id: formatId,
         match_type: matchType,
         scoring_profile_id: scoringProfileId,

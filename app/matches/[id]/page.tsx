@@ -19,6 +19,8 @@ import { ShareMatchResultButton } from "@/components/matches/share-result-button
 import { getEloTier } from "@/components/ui/rank-tier-badge";
 import { MatchDetailSkeleton } from "@/components/ui/skeletons";
 import { getMatchDetail } from "@/lib/api/matches";
+import { requireSession } from "@/lib/auth/session";
+import { getSportMeta, isDoublesFormat } from "@/lib/sports";
 
 function estimateZeroSumStakes(ratingA: number, ratingB: number, k = 32) {
   const expectedA = 1 / (1 + Math.pow(10, (ratingB - ratingA) / 400));
@@ -79,7 +81,7 @@ async function MatchDetailContent({
 }: {
   paramsPromise: Promise<{ id: string }>;
 }) {
-  const { id } = await paramsPromise;
+  const [, { id }] = await Promise.all([requireSession(), paramsPromise]);
   const detail = await getMatchDetail(id);
 
   if (!detail) {
@@ -98,10 +100,11 @@ async function MatchDetailContent({
 
   const { match, participants, games, rating_transactions: txs, dispute, viewer } =
     detail;
+  const sportMeta = getSportMeta(match.sport_id);
   const sideAPlayers = participants.filter((p) => p.side === "A");
   const sideBPlayers = participants.filter((p) => p.side === "B");
   const isDoubles =
-    match.format_id === "badminton_doubles" ||
+    isDoublesFormat(match.format_id) ||
     sideAPlayers.length > 1 ||
     sideBPlayers.length > 1;
   const sideALabel =
@@ -247,7 +250,7 @@ async function MatchDetailContent({
           </span>
 
           <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-hero-fg">
-            {match.match_type} {isDoubles ? "Doubles 2v2" : "Singles"}
+            {sportMeta.name} · {match.match_type} {isDoubles ? "Doubles 2v2" : "Singles"}
             {match.round_number ? ` · Round ${match.round_number}` : ""}
           </span>
         </div>
@@ -379,7 +382,7 @@ async function MatchDetailContent({
       {games.length > 0 ? (
         <section className="rally-card rounded-2xl p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold">Game Scores</h2>
+            <h2 className="text-sm font-bold">{sportMeta.unitLabel} Scores</h2>
             {match.duration_minutes ? (
               <span className="text-xs text-muted-foreground tabular-nums">
                 Duration: {match.duration_minutes} mins
@@ -396,7 +399,7 @@ async function MatchDetailContent({
                   </th>
                   {games.map((g) => (
                     <th key={g.id} className="py-2 text-center font-bold tabular-nums">
-                      Game {g.game_number}
+                      {sportMeta.unitLabel} {g.game_number}
                     </th>
                   ))}
                 </tr>
@@ -476,6 +479,8 @@ async function MatchDetailContent({
           deuceAt={rules.deuce_at}
           maxCap={rules.max_score_cap}
           allowCustom={rules.allow_custom_score}
+          gamesToWin={rules.games_to_win}
+          unitLabel={sportMeta.unitLabel}
         />
       ) : null}
 

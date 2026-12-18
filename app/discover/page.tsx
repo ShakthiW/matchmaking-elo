@@ -26,7 +26,8 @@ import {
   getOpenMatches,
   getSessions,
 } from "@/lib/api/matchmaking";
-import { getPlayingAreas } from "@/lib/auth/session";
+import { getPlayingAreas, requireSession } from "@/lib/auth/session";
+import { SPORTS_LIST, getSportMeta, isDoublesFormat } from "@/lib/sports";
 
 export const metadata: Metadata = {
   title: "Discover",
@@ -43,17 +44,60 @@ function formatShortTime(iso: string) {
 type SearchParams = {
   welcome?: string;
   tab?: string;
+  sport?: string;
   q?: string;
   area?: string;
   experience?: string;
   match_type?: string;
 };
 
+function SportFilterBar({
+  activeTab,
+  activeSport,
+}: {
+  activeTab: string;
+  activeSport: string;
+}) {
+  const options = [
+    { id: "all", label: "All Sports" },
+    ...SPORTS_LIST.map((s) => ({ id: s.id, label: s.name })),
+  ];
+  return (
+    <nav
+      aria-label="Filter by sport"
+      className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap"
+    >
+      {options.map((opt) => {
+        const active = activeSport === opt.id;
+        return (
+          <Link
+            key={opt.id}
+            href={
+              opt.id === "all"
+                ? `/discover?tab=${activeTab}`
+                : `/discover?tab=${activeTab}&sport=${opt.id}`
+            }
+            aria-current={active ? "page" : undefined}
+            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-extrabold transition-colors ${
+              active
+                ? "bg-hero text-hero-fg"
+                : "border border-border bg-surface text-muted-foreground hover:text-foreground hover:border-court/40"
+            }`}
+          >
+            {opt.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
 async function DiscoverWorkspace({
   searchParamsPromise,
 }: {
   searchParamsPromise: Promise<SearchParams>;
 }) {
+  await requireSession();
   const sp = await searchParamsPromise;
   const activeTab =
     sp.tab === "sessions" ||
@@ -63,6 +107,14 @@ async function DiscoverWorkspace({
     sp.tab === "venues"
       ? sp.tab
       : "players";
+
+  const activeSport =
+    sp.sport === "badminton" ||
+    sp.sport === "padel" ||
+    sp.sport === "pickleball" ||
+    sp.sport === "tennis"
+      ? sp.sport
+      : "all";
 
   const [players, sessions, tournaments, squads, openMatches, venueData, areas] =
     await Promise.all([
@@ -75,12 +127,16 @@ async function DiscoverWorkspace({
           })
         : Promise.resolve([]),
       activeTab === "sessions"
-        ? getSessions({ area: sp.area, match_type: sp.match_type })
+        ? getSessions({ sport: activeSport, area: sp.area, match_type: sp.match_type })
         : Promise.resolve([]),
-      activeTab === "tournaments" ? getTournaments() : Promise.resolve([]),
+      activeTab === "tournaments"
+        ? getTournaments({ sport: activeSport })
+        : Promise.resolve([]),
       activeTab === "squads" ? getGroups(false) : Promise.resolve([]),
       activeTab === "open" ? getOpenMatches() : Promise.resolve([]),
-      activeTab === "venues" ? getColomboVenues("Colombo") : Promise.resolve(null),
+      activeTab === "venues"
+        ? getColomboVenues("Colombo", activeSport)
+        : Promise.resolve(null),
       getPlayingAreas(),
     ]);
 
@@ -279,6 +335,7 @@ async function DiscoverWorkspace({
       {/* TAB 2: GROUP SESSION POLLS */}
       {activeTab === "sessions" ? (
         <div className="space-y-3">
+          <SportFilterBar activeTab="sessions" activeSport={activeSport} />
           {sessions.length === 0 ? (
             <div className="rally-card rounded-2xl border-dashed p-8 text-center space-y-3">
               <Sparkles className="mx-auto h-7 w-7 text-court" aria-hidden="true" />
@@ -325,9 +382,12 @@ async function DiscoverWorkspace({
                             ? "Full · Waitlist"
                             : `${spotsLeft} ${spotsLeft === 1 ? "spot" : "spots"} left`}
                         </span>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-full bg-court-soft text-court-strong px-2 py-0.5 text-[10px] font-extrabold uppercase">
+                            {getSportMeta(s.sport_id).name}
+                          </span>
                           <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-extrabold uppercase text-muted-foreground">
-                            {s.format_id === "badminton_doubles" ? "2v2 Doubles" : "1v1 Singles"}
+                            {isDoublesFormat(s.format_id) ? "2v2 Doubles" : "1v1 Singles"}
                           </span>
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize ${
@@ -395,7 +455,7 @@ async function DiscoverWorkspace({
       {/* TAB 2A: KNOCKOUT TOURNAMENTS */}
       {activeTab === "tournaments" ? (
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold tracking-tight">
               Colombo Knockout Tournaments ({tournaments.length})
             </h2>
@@ -407,6 +467,7 @@ async function DiscoverWorkspace({
               <span>Host Tournament</span>
             </Link>
           </div>
+          <SportFilterBar activeTab="tournaments" activeSport={activeSport} />
 
           {tournaments.length === 0 ? (
             <div className="rally-card rounded-2xl border-dashed p-8 text-center space-y-3">
@@ -427,7 +488,8 @@ async function DiscoverWorkspace({
           ) : (
             <div className="grid gap-3.5 sm:grid-cols-2">
               {tournaments.map((t) => {
-                const isDoubles = t.format_id === "badminton_doubles";
+                const isDoubles = isDoublesFormat(t.format_id);
+                const sportMeta = getSportMeta(t.sport_id);
                 return (
                   <Link
                     key={t.id}
@@ -451,7 +513,10 @@ async function DiscoverWorkspace({
                               ? "Completed"
                               : "Open Draw"}
                         </span>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-full bg-court-soft text-court-strong px-2 py-0.5 text-[10px] font-extrabold uppercase">
+                            {sportMeta.name}
+                          </span>
                           <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-extrabold uppercase text-muted-foreground">
                             {isDoubles ? "2v2 Doubles" : "1v1 Singles"} · {t.max_entrants}-Draw
                           </span>
@@ -650,14 +715,15 @@ async function DiscoverWorkspace({
       {/* TAB 4: CURATED COLOMBO VENUES */}
       {activeTab === "venues" && venueData ? (
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold tracking-tight">
-              Curated Colombo Playing Venues ({venueData.total})
+              Curated Colombo Multi-Sport Venues ({venueData.total})
             </h2>
             <span className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
               {venueData.cached ? "Served from Redis Cache" : "Served from Postgres"}
             </span>
           </div>
+          <SportFilterBar activeTab="venues" activeSport={activeSport} />
 
           <div className="grid gap-3.5 sm:grid-cols-2">
             {venueData.venues.map((venue) => (
@@ -671,6 +737,16 @@ async function DiscoverWorkspace({
                     <span className="shrink-0 rounded-full bg-court-soft px-2.5 py-0.5 text-[11px] font-bold text-court-strong tabular-nums">
                       {venue.court_count} courts
                     </span>
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {(venue.sports ?? ["badminton"]).map((spId) => (
+                      <span
+                        key={spId}
+                        className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-extrabold uppercase text-muted-foreground"
+                      >
+                        {getSportMeta(spId).name}
+                      </span>
+                    ))}
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {venue.area} · {venue.city}

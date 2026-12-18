@@ -1,8 +1,6 @@
 import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
 import { z } from "zod";
-
-const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8080";
+import { API_BASE_URL, getAccessToken } from "@/lib/auth/session";
 
 const EloConfigSchema = z.object({
   initial_rating: z.number(),
@@ -72,6 +70,7 @@ export const VenueSchema = z.object({
   longitude: z.number(),
   court_count: z.number(),
   surface_type: z.string(),
+  sports: z.array(z.string()).optional().default(["badminton"]),
   verified: z.boolean(),
   distance_km: z.number().optional(),
 });
@@ -122,21 +121,39 @@ async function fetchJSON<T>(
   }
 }
 
+async function authedFetchJSON<T>(
+  path: string,
+  schema: z.ZodType<T>
+): Promise<T | null> {
+  const token = await getAccessToken();
+  if (!token) return null;
+  return fetchJSON(path, schema, {
+    cache: "no-store",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
 export async function getBadmintonConfig(): Promise<SportConfigResponse | null> {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag("sports:badminton");
-  return fetchJSON("/v1/sports/badminton/config", SportConfigResponseSchema);
+  return authedFetchJSON("/v1/sports/badminton/config", SportConfigResponseSchema);
 }
 
 export async function getColomboVenues(
-  district = "Colombo"
+  district = "Colombo",
+  sport?: string
 ): Promise<VenueListResponse | null> {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag("venues:colombo");
-  const qs = district ? `?district=${encodeURIComponent(district)}` : "";
-  return fetchJSON(`/v1/venues${qs}`, VenueListResponseSchema);
+  const qs = new URLSearchParams();
+  if (district) qs.set("district", district);
+  if (sport && sport !== "all") qs.set("sport", sport);
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return authedFetchJSON(`/v1/venues${suffix}`, VenueListResponseSchema);
+}
+
+export async function getAllSportsConfig(): Promise<SportConfigResponse[]> {
+  const data = await authedFetchJSON(
+    "/v1/sports",
+    z.object({ sports: z.array(SportConfigResponseSchema) })
+  );
+  return data?.sports ?? [];
 }
 
 // Intentionally uncached: always call inside a <Suspense> boundary.

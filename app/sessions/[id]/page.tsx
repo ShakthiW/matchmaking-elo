@@ -29,6 +29,8 @@ import { SessionDetailSkeleton } from "@/components/ui/skeletons";
 import { getSessionMessages } from "@/lib/api/groups";
 import { getSessionFeedbackSummary } from "@/lib/api/leaderboards";
 import { getSessionDetail } from "@/lib/api/matchmaking";
+import { requireSession } from "@/lib/auth/session";
+import { getSportMeta, isDoublesFormat } from "@/lib/sports";
 
 export const metadata: Metadata = {
   title: "Session Poll",
@@ -47,7 +49,7 @@ async function SessionDetailView({
 }: {
   paramsPromise: Promise<{ id: string }>;
 }) {
-  const { id } = await paramsPromise;
+  const [, { id }] = await Promise.all([requireSession(), paramsPromise]);
   const detail = await getSessionDetail(id);
 
   if (!detail) {
@@ -102,11 +104,14 @@ async function SessionDetailView({
             >
               {isCancelled ? "Cancelled" : isFull ? "Full · Waitlist Open" : "Open"}
             </span>
+            <span className="rounded-full bg-white/12 border border-white/20 px-2.5 py-0.5 text-[11px] font-extrabold text-hero-fg">
+              {getSportMeta(session.sport_id).name}
+            </span>
             <span className="rounded-full bg-white/12 border border-white/20 px-2.5 py-0.5 text-[11px] font-bold capitalize text-hero-fg">
               {session.match_type}
             </span>
             <span className="rounded-full bg-white/12 border border-white/20 px-2.5 py-0.5 text-[11px] font-extrabold text-volt">
-              {session.format_id === "badminton_doubles" ? "Doubles 2v2" : "Singles 1v1"}
+              {isDoublesFormat(session.format_id) ? "Doubles 2v2" : "Singles 1v1"}
             </span>
             {session.recurrence_rule && session.recurrence_rule !== "none" ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-0.5 text-[11px] font-bold text-volt capitalize">
@@ -365,6 +370,7 @@ async function SessionDetailView({
           <GenerateMatchesButton
             sessionId={session.id}
             confirmedCount={confirmed.length}
+            sportId={session.sport_id}
             defaultFormatId={session.format_id}
             nextRound={
               detail.matches.reduce(
@@ -377,14 +383,14 @@ async function SessionDetailView({
 
         {detail.matches.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            {confirmed.length < (session.format_id === "badminton_doubles" ? 4 : 2)
-              ? `Confirm at least ${session.format_id === "badminton_doubles" ? 4 : 2} players to unlock 1-tap Club Mixer court generation.`
+            {confirmed.length < (isDoublesFormat(session.format_id) ? 4 : 2)
+              ? `Confirm at least ${isDoublesFormat(session.format_id) ? 4 : 2} players to unlock 1-tap Club Mixer court generation.`
               : "No matchups generated yet. Host or squad co-organizers can generate Round 1 courts in 1 tap."}
           </p>
         ) : (
           <div className="grid gap-2.5 sm:grid-cols-2">
             {detail.matches.map((m) => {
-              const isDoublesMatch = m.format_id === "badminton_doubles";
+              const isDoublesMatch = isDoublesFormat(m.format_id);
               const modeLabel =
                 m.mixer_mode === "americano"
                   ? "Americano"

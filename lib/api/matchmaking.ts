@@ -32,6 +32,8 @@ export const DiscoverPlayerSchema = z.object({
 
 export const OpenMatchSchema = z.object({
   id: z.string(),
+  sport_id: z.string().optional().default("badminton"),
+  format_id: z.string().optional().default("badminton_singles"),
   match_type: z.string(),
   scoring_profile_id: z.string(),
   proposed_at: z.string(),
@@ -74,6 +76,7 @@ export const ChallengeViewSchema = z.object({
 
 export const MatchSummarySchema = z.object({
   id: z.string(),
+  sport_id: z.string().optional().default("badminton"),
   format_id: z.string().optional().default("badminton_singles"),
   match_type: z.string(),
   scoring_profile_id: z.string(),
@@ -102,6 +105,7 @@ export const SessionListItemSchema = z.object({
   organizer_slug: z.string(),
   title: z.string(),
   description: z.string().optional().default(""),
+  sport_id: z.string().optional().default("badminton"),
   format_id: z.string().optional().default("badminton_singles"),
   match_type: z.string(),
   scoring_profile_id: z.string(),
@@ -145,6 +149,7 @@ export const SessionDetailSchema = z.object({
     recurrence_rule: z.string().optional().default("none"),
     title: z.string(),
     description: z.string().optional().default(""),
+    sport_id: z.string().optional().default("badminton"),
     format_id: z.string().optional().default("badminton_singles"),
     match_type: z.string(),
     scoring_profile_id: z.string(),
@@ -225,11 +230,12 @@ export type NotificationItem = z.infer<typeof NotificationSchema>;
 
 async function authFetch<T>(path: string, schema: z.ZodType<T>): Promise<T | null> {
   const token = await getAccessToken();
+  if (!token) return null;
   try {
     const res = await fetch(`${API_BASE_URL}${path}`, {
       headers: {
         Accept: "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        Authorization: `Bearer ${token}`,
       },
       cache: "no-store",
       signal: AbortSignal.timeout(4000),
@@ -289,11 +295,13 @@ export async function getMyChallengesAndMatches(): Promise<{
 }
 
 export async function getSessions(opts: {
+  sport?: string;
   area?: string;
   match_type?: string;
   mine?: boolean;
 } = {}): Promise<SessionListItem[]> {
   const qs = new URLSearchParams();
+  if (opts.sport && opts.sport !== "all") qs.set("sport", opts.sport);
   if (opts.area) qs.set("area", opts.area);
   if (opts.match_type) qs.set("match_type", opts.match_type);
   if (opts.mine) qs.set("mine", "true");

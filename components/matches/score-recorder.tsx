@@ -36,7 +36,7 @@ function validateBadmintonGame(
     return { state: "invalid", hint: "Use whole numbers (0 or higher)." };
   }
   if (a === b) {
-    return { state: "invalid", hint: "Badminton games cannot end in a tie." };
+    return { state: "invalid", hint: "Games/sets cannot end in a tie." };
   }
   const high = Math.max(a, b);
   const low = Math.min(a, b);
@@ -94,6 +94,8 @@ export function ScoreRecorder({
   deuceAt,
   maxCap,
   allowCustom,
+  gamesToWin = 2,
+  unitLabel = "Game",
 }: {
   matchId: string;
   playerAName: string;
@@ -103,12 +105,18 @@ export function ScoreRecorder({
   deuceAt: number;
   maxCap: number;
   allowCustom: boolean;
+  gamesToWin?: number;
+  unitLabel?: "Game" | "Set";
 }) {
   const [pending, startTransition] = useTransition();
-  const [games, setGames] = useState<GameDraft[]>([
-    { scoreA: "", scoreB: "" },
-    { scoreA: "", scoreB: "" },
-  ]);
+  const [games, setGames] = useState<GameDraft[]>(() =>
+    gamesToWin === 1
+      ? [{ scoreA: "", scoreB: "" }]
+      : [
+          { scoreA: "", scoreB: "" },
+          { scoreA: "", scoreB: "" },
+        ]
+  );
   const [duration, setDuration] = useState("");
   const [notes, setNotes] = useState("");
   const [feedback, setFeedback] = useState<{ error?: string; success?: string }>({});
@@ -138,9 +146,15 @@ export function ScoreRecorder({
     }
   }
 
-  const needsGame3 = wonA === 1 && wonB === 1;
+  const needsGame3 = gamesToWin > 1 && wonA === 1 && wonB === 1;
   const visibleCount =
-    needsGame3 ? 3 : games.length === 3 && games[2].scoreA === "" && games[2].scoreB === "" ? 2 : games.length;
+    gamesToWin === 1
+      ? 1
+      : needsGame3
+        ? 3
+        : games.length === 3 && games[2].scoreA === "" && games[2].scoreB === ""
+          ? 2
+          : games.length;
   const visibleGames: GameDraft[] = Array.from({ length: visibleCount }, (_, i) =>
     games[i] ?? { scoreA: "", scoreB: "" }
   );
@@ -157,7 +171,9 @@ export function ScoreRecorder({
 
   const hasAnyInvalid = visibleValidations.some((v) => v.state === "invalid");
   const validGamesCount = visibleValidations.filter((v) => v.state === "valid").length;
-  const matchDecided = allowCustom ? validGamesCount >= 1 : wonA === 2 || wonB === 2;
+  const matchDecided = allowCustom
+    ? validGamesCount >= 1
+    : wonA === gamesToWin || wonB === gamesToWin;
 
   function updateCell(idx: number, side: "scoreA" | "scoreB", val: string) {
     if (feedback.error) setFeedback({});
@@ -301,7 +317,9 @@ export function ScoreRecorder({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-extrabold flex items-center gap-1.5">
-                  <span>Game {idx + 1}</span>
+                  <span>
+                    {unitLabel} {idx + 1}
+                  </span>
                   {val.state === "valid" ? (
                     <CheckCircle2
                       className="h-3.5 w-3.5 text-court"

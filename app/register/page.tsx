@@ -8,19 +8,19 @@ export const metadata: Metadata = {
 
 export default function RegisterPage() {
   return (
-    <div className="max-w-lg mx-auto py-4 sm:py-8">
+    <div className="w-full max-w-lg mx-auto py-4 sm:py-8">
       <div className="rally-card rounded-3xl overflow-hidden">
         <div className="rally-hero p-6 flex items-center gap-3.5">
           <BrandMark size="lg" />
           <div>
             <p className="text-[11px] font-extrabold uppercase tracking-wider text-volt">
-              Colombo Badminton Pilot · 18+
+              FIERO · PLAYERS ONLY · 18+
             </p>
             <h1 className="text-2xl font-black tracking-tight text-hero-fg">
               Create your player ID
             </h1>
             <p className="text-xs text-hero-muted">
-              Everyone starts at 1,200 Elo. Earn your real competitive rank on court.
+              Everyone starts at 1,200 Elo across Badminton, Padel, Pickleball &amp; Tennis.
             </p>
           </div>
         </div>

@@ -2,16 +2,34 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
-import { AlertCircle, LogIn } from "lucide-react";
+import { AlertCircle, Clock, LogIn } from "lucide-react";
 import { loginAction, type ActionState } from "@/lib/actions/identity";
 
 const initialState: ActionState = {};
 
-export function LoginForm() {
+export function LoginForm({
+  nextPath,
+  sessionExpired = false,
+}: {
+  nextPath?: string;
+  sessionExpired?: boolean;
+}) {
   const [state, formAction, pending] = useActionState(loginAction, initialState);
 
   return (
     <form action={formAction} className="space-y-4">
+      {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
+
+      {sessionExpired && !state.error ? (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-xl border border-trophy/40 bg-trophy-soft p-3 text-xs text-trophy"
+        >
+          <Clock className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>Your session expired or ended. Please sign in to continue.</span>
+        </div>
+      ) : null}
+
       {state.error ? (
         <div
           role="alert"
@@ -70,4 +88,3 @@ export function LoginForm() {
     </form>
   );
 }
-

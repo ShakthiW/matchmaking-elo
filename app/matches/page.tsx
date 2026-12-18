@@ -6,17 +6,12 @@ import { ChallengeResponseControls } from "@/components/matches/challenge-action
 import { MatchesBoardSkeleton } from "@/components/ui/skeletons";
 import { getBadmintonConfig } from "@/lib/api/rally";
 import { getMyChallengesAndMatches, type MatchSummary } from "@/lib/api/matchmaking";
+import { requireSession } from "@/lib/auth/session";
+import { formatScoringLabel, getSportMeta, isDoublesFormat } from "@/lib/sports";
 
 export const metadata: Metadata = {
   title: "Matches",
 };
-
-function formatScoringLabel(id: string) {
-  if (id === "badminton_3x15_bwf_2027") return "BWF 3×15 (2027)";
-  if (id === "badminton_3x21_classic") return "Classic 3×21";
-  if (id === "badminton_custom_casual") return "Custom Recreational";
-  return id.replace("badminton_", "");
-}
 
 function formatSLTime(iso: string) {
   return new Intl.DateTimeFormat("en-LK", {
@@ -27,7 +22,8 @@ function formatSLTime(iso: string) {
 }
 
 function MatchCard({ m }: { m: MatchSummary }) {
-  const isDoubles = m.format_id === "badminton_doubles";
+  const isDoubles = isDoublesFormat(m.format_id);
+  const sportMeta = getSportMeta(m.sport_id);
   const actionLabel =
     m.status === "scheduled" || m.status === "ready" || m.status === "in_progress"
       ? "Record Score →"
@@ -54,7 +50,7 @@ function MatchCard({ m }: { m: MatchSummary }) {
             {m.status.replaceAll("_", " ")} · {m.match_type}
           </span>
           <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-extrabold uppercase text-muted-foreground">
-            {isDoubles ? "Doubles 2v2" : "Singles"}
+            {sportMeta.name} · {isDoubles ? "Doubles 2v2" : "Singles"}
             {m.round_number ? ` · R${m.round_number}` : ""}
           </span>
         </div>
@@ -92,8 +88,9 @@ async function MyMatchesBoard({
 }: {
   searchParamsPromise: Promise<{ tab?: string }>;
 }) {
-  const [sp, data] = await Promise.all([
+  const [sp, , data] = await Promise.all([
     searchParamsPromise,
+    requireSession(),
     getMyChallengesAndMatches(),
   ]);
 
@@ -101,16 +98,15 @@ async function MyMatchesBoard({
     return (
       <div className="rally-card rounded-2xl p-8 text-center space-y-3">
         <Swords className="mx-auto h-7 w-7 text-court" aria-hidden="true" />
-        <p className="text-sm font-bold">Sign in to manage challenges &amp; matches</p>
+        <p className="text-sm font-bold">Could not load your matches right now</p>
         <p className="text-xs text-muted-foreground max-w-md mx-auto">
-          Accept invitations, negotiate court times, record BWF 3×15 or 3×21 scores, and
-          earn verified Elo ratings.
+          Please refresh or head to Discover to challenge players and join Colombo sessions.
         </p>
         <Link
-          href="/login"
+          href="/discover"
           className="btn-tactile-court inline-block rounded-xl px-5 py-2.5 text-xs font-extrabold"
         >
-          Sign in
+          Go to Discover
         </Link>
       </div>
     );

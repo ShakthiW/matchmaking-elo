@@ -16,6 +16,8 @@ import { TournamentHeroControls } from "@/components/tournaments/tournament-acti
 import { SessionDetailSkeleton } from "@/components/ui/skeletons";
 import { discoverPlayers } from "@/lib/api/matchmaking";
 import { getTournamentDetail } from "@/lib/api/tournaments";
+import { requireSession } from "@/lib/auth/session";
+import { formatScoringLabel, getSportMeta, isDoublesFormat } from "@/lib/sports";
 
 export const metadata: Metadata = {
   title: "Knockout Tournament",
@@ -29,18 +31,12 @@ function formatSLTime(iso: string) {
   }).format(new Date(iso));
 }
 
-function formatScoringLabel(id: string) {
-  if (id === "badminton_3x15_bwf_2027") return "BWF 3×15 (2027)";
-  if (id === "badminton_3x21_classic") return "Classic 3×21";
-  return id;
-}
-
 async function TournamentDetailView({
   paramsPromise,
 }: {
   paramsPromise: Promise<{ id: string }>;
 }) {
-  const { id } = await paramsPromise;
+  const [, { id }] = await Promise.all([requireSession(), paramsPromise]);
   const detail = await getTournamentDetail(id);
 
   if (!detail) {
@@ -59,7 +55,8 @@ async function TournamentDetailView({
   }
 
   const { tournament: t, entrants, rounds, champion, viewer } = detail;
-  const isDoubles = t.format_id === "badminton_doubles";
+  const sportMeta = getSportMeta(t.sport_id);
+  const isDoubles = isDoublesFormat(t.format_id);
   const isFull = entrants.length >= t.max_entrants;
   const fillPct = Math.min(
     100,
@@ -117,6 +114,9 @@ async function TournamentDetailView({
               className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase ${statusBadge.cls}`}
             >
               {statusBadge.label}
+            </span>
+            <span className="rounded-full bg-white/12 border border-white/20 px-2.5 py-0.5 text-[11px] font-extrabold text-hero-fg">
+              {sportMeta.name}
             </span>
             <span className="rounded-full bg-white/12 border border-white/20 px-2.5 py-0.5 text-[11px] font-extrabold text-volt">
               {isDoubles ? "Doubles 2v2" : "Singles 1v1"} · {t.max_entrants}-Draw

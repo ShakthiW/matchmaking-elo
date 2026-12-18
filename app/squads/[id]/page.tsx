@@ -9,6 +9,7 @@ import {
 import { RankTierBadge } from "@/components/ui/rank-tier-badge";
 import { SquadDetailSkeleton } from "@/components/ui/skeletons";
 import { getGroupDetail } from "@/lib/api/groups";
+import { requireSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Squad",
@@ -27,7 +28,7 @@ async function SquadDetailContent({
 }: {
   paramsPromise: Promise<{ id: string }>;
 }) {
-  const { id } = await paramsPromise;
+  const [, { id }] = await Promise.all([requireSession(), paramsPromise]);
   const data = await getGroupDetail(id);
 
   if (!data) {

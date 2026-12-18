@@ -8,6 +8,12 @@ import type { PlayingArea } from "@/lib/auth/session";
 import type { Venue } from "@/lib/api/rally";
 import type { GroupListItem } from "@/lib/api/groups";
 import { getColomboQuickTimes, matchAreaForVenue } from "@/lib/utils/quick-times";
+import {
+  SPORTS_LIST,
+  formatIdFor,
+  getSportMeta,
+  type SportId,
+} from "@/lib/sports";
 
 const initialState: ActionState = {};
 
@@ -31,9 +37,9 @@ export function TournamentForm({
     createTournamentAction,
     initialState
   );
-  const [formatId, setFormatId] = useState<"badminton_singles" | "badminton_doubles">(
-    "badminton_singles"
-  );
+  const [sportId, setSportId] = useState<SportId>("badminton");
+  const [formatKind, setFormatKind] = useState<"singles" | "doubles">("singles");
+  const [scoringId, setScoringId] = useState("badminton_3x15_bwf_2027");
   const [maxEntrants, setMaxEntrants] = useState(8);
   const quickTimes = useMemo(() => getColomboQuickTimes(), []);
   const [startsAt, setStartsAt] = useState(() => defaultTournamentTime());
@@ -42,6 +48,25 @@ export function TournamentForm({
     const matched = venues[0] ? matchAreaForVenue(venues[0].area, areas) : undefined;
     return matched?.code ?? areas[3]?.code ?? "colombo-07";
   });
+
+  const sportMeta = getSportMeta(sportId);
+  const filteredVenues = useMemo(() => {
+    const matching = venues.filter((v) => (v.sports ?? ["badminton"]).includes(sportId));
+    return matching.length > 0 ? matching : venues;
+  }, [venues, sportId]);
+
+  function handleSportChange(nextSport: SportId) {
+    setSportId(nextSport);
+    const meta = getSportMeta(nextSport);
+    setFormatKind(meta.defaultFormat);
+    setScoringId(meta.defaultScoringId);
+    const firstMatching = venues.find((v) => (v.sports ?? ["badminton"]).includes(nextSport));
+    if (firstMatching) {
+      setVenueId(firstMatching.id);
+      const matched = matchAreaForVenue(firstMatching.area, areas);
+      if (matched) setPlayingArea(matched.code);
+    }
+  }
 
   function handleVenueChange(nextVenueId: string) {
     setVenueId(nextVenueId);
@@ -64,6 +89,28 @@ export function TournamentForm({
         </div>
       ) : null}
 
+      {/* Sport Selector */}
+      <div className="space-y-1.5">
+        <span className="block text-xs font-semibold">Sport</span>
+        <input type="hidden" name="sport_id" value={sportId} />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {SPORTS_LIST.map((sp) => (
+            <button
+              key={sp.id}
+              type="button"
+              onClick={() => handleSportChange(sp.id)}
+              className={`rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                sportId === sp.id
+                  ? "border-court bg-court text-court-fg"
+                  : "border-border bg-background text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {sp.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="space-y-1.5">
         <label htmlFor="tourn-title" className="block text-xs font-semibold">
           Tournament title
@@ -75,7 +122,7 @@ export function TournamentForm({
           required
           minLength={3}
           maxLength={100}
-          placeholder="e.g., Colombo 07 Weekend Knockout Open"
+          placeholder={`e.g., Colombo ${sportMeta.name} Weekend Knockout Open`}
           className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-court"
         />
       </div>
@@ -83,32 +130,32 @@ export function TournamentForm({
       {/* Format Selector: Singles 1v1 vs Doubles 2v2 */}
       <div className="space-y-1.5">
         <span className="block text-xs font-semibold">Knockout format</span>
-        <input type="hidden" name="format_id" value={formatId} />
+        <input type="hidden" name="format_id" value={formatIdFor(sportId, formatKind)} />
         <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
-            onClick={() => setFormatId("badminton_singles")}
+            onClick={() => setFormatKind("singles")}
             className={`rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
-              formatId === "badminton_singles"
+              formatKind === "singles"
                 ? "border-court bg-court-soft text-court-strong"
                 : "border-border bg-background text-muted-foreground hover:text-foreground"
             }`}
           >
-            <p className="text-xs font-extrabold">Singles (1v1)</p>
+            <p className="text-xs font-extrabold">{sportMeta.name} Singles (1v1)</p>
             <p className="text-[11px] opacity-80 mt-0.5">
               Individual Elo-seeded bracket
             </p>
           </button>
           <button
             type="button"
-            onClick={() => setFormatId("badminton_doubles")}
+            onClick={() => setFormatKind("doubles")}
             className={`rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
-              formatId === "badminton_doubles"
+              formatKind === "doubles"
                 ? "border-court bg-court-soft text-court-strong"
                 : "border-border bg-background text-muted-foreground hover:text-foreground"
             }`}
           >
-            <p className="text-xs font-extrabold">Doubles (2v2 Pairs)</p>
+            <p className="text-xs font-extrabold">{sportMeta.name} Doubles (2v2 Pairs)</p>
             <p className="text-[11px] opacity-80 mt-0.5">
               Fixed pairs seeded by avg Doubles Elo
             </p>
@@ -121,7 +168,7 @@ export function TournamentForm({
         <span className="flex items-center gap-1.5 text-xs font-semibold">
           <Users className="h-3.5 w-3.5 text-court" aria-hidden="true" />
           <span>
-            Bracket draw size ({formatId === "badminton_doubles" ? "pairs" : "players"})
+            Bracket draw size ({formatKind === "doubles" ? "pairs" : "players"})
           </span>
         </span>
         <input type="hidden" name="max_entrants" value={maxEntrants} />
@@ -159,7 +206,7 @@ export function TournamentForm({
             className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-court"
           >
             <option value="">Custom venue</option>
-            {venues.map((v) => (
+            {filteredVenues.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.name} ({v.area})
               </option>
@@ -241,16 +288,22 @@ export function TournamentForm({
 
         <div className="space-y-1.5">
           <label htmlFor="tourn-scoring" className="block text-xs font-semibold">
-            Scoring profile
+            {sportMeta.name} scoring profile
           </label>
           <select
             id="tourn-scoring"
             name="scoring_profile_id"
-            defaultValue="badminton_3x15_bwf_2027"
+            value={scoringId}
+            onChange={(e) => setScoringId(e.target.value)}
             className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-court"
           >
-            <option value="badminton_3x15_bwf_2027">BWF 3×15 (2027 Standard)</option>
-            <option value="badminton_3x21_classic">Classic 3×21</option>
+            {sportMeta.scoringOptions
+              .filter((o) => o.ranked)
+              .map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
           </select>
         </div>
       </div>

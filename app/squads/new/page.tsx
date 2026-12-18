@@ -1,20 +1,15 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { SquadForm } from "@/components/squads/squad-form";
 import { FormFieldsSkeleton } from "@/components/ui/skeletons";
-import { getCurrentSession, getPlayingAreas } from "@/lib/auth/session";
+import { getPlayingAreas, requireSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Create Squad",
 };
 
 async function NewSquadContent() {
-  const [session, areas] = await Promise.all([
-    getCurrentSession(),
-    getPlayingAreas(),
-  ]);
-  if (!session) redirect("/login");
+  const [, areas] = await Promise.all([requireSession(), getPlayingAreas()]);
   return <SquadForm areas={areas} />;
 }
 

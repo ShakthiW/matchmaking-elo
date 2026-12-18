@@ -104,12 +104,21 @@ export async function registerAction(
   redirect("/onboarding");
 }
 
+function sanitizeNextPath(raw: string): string | null {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return null;
+  if (raw === "/login" || raw.startsWith("/login?") || raw === "/register" || raw.startsWith("/register?")) {
+    return null;
+  }
+  return raw;
+}
+
 export async function loginAction(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const nextPath = sanitizeNextPath(String(formData.get("next") ?? "").trim());
 
   if (!email || !password) {
     return { error: "Email and password are required." };
@@ -136,7 +145,7 @@ export async function loginAction(
   };
   await setAuthCookies(data.tokens.access_token, data.tokens.refresh_token);
   revalidatePath("/");
-  redirect(data.onboarding_done ? "/" : "/onboarding");
+  redirect(data.onboarding_done ? (nextPath ?? "/") : "/onboarding");
 }
 
 export async function logoutAction() {

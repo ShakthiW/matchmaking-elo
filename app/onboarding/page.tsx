@@ -1,9 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
 import { FormFieldsSkeleton } from "@/components/ui/skeletons";
-import { getCurrentSession, getPlayingAreas } from "@/lib/auth/session";
+import { getPlayingAreas, requireSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Player Onboarding",
@@ -11,13 +10,9 @@ export const metadata: Metadata = {
 
 async function OnboardingContent() {
   const [session, areas] = await Promise.all([
-    getCurrentSession(),
+    requireSession(),
     getPlayingAreas(),
   ]);
-
-  if (!session) {
-    redirect("/login");
-  }
 
   return (
     <OnboardingWizard

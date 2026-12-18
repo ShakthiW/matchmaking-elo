@@ -203,19 +203,22 @@ const MIXER_MODES: Array<{ id: MixerMode; label: string; hint: string }> = [
 export function GenerateMatchesButton({
   sessionId,
   confirmedCount,
+  sportId = "badminton",
   defaultFormatId = "badminton_singles",
   nextRound = 1,
 }: {
   sessionId: string;
   confirmedCount: number;
+  sportId?: string;
   defaultFormatId?: string;
   nextRound?: number;
 }) {
-  const [formatId, setFormatId] = useState<"badminton_singles" | "badminton_doubles">(
-    defaultFormatId === "badminton_doubles" ? "badminton_doubles" : "badminton_singles"
+  const defaultDoubles = defaultFormatId.endsWith("_doubles");
+  const [formatKind, setFormatKind] = useState<"singles" | "doubles">(
+    defaultDoubles ? "doubles" : "singles"
   );
   const [mode, setMode] = useState<MixerMode>(
-    defaultFormatId === "badminton_doubles" ? "americano" : "balanced"
+    defaultDoubles ? "americano" : "balanced"
   );
   const [pending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{
@@ -224,7 +227,8 @@ export function GenerateMatchesButton({
     benchNames?: string[];
   }>({});
 
-  const isDoubles = formatId === "badminton_doubles";
+  const isDoubles = formatKind === "doubles";
+  const formatId = `${sportId}_${formatKind}`;
   const minRequired = isDoubles ? 4 : 2;
   const disabled = confirmedCount < minRequired;
   const activeMode = MIXER_MODES.find((m) => m.id === mode) ?? MIXER_MODES[0];
@@ -254,7 +258,7 @@ export function GenerateMatchesButton({
         <div className="inline-flex rounded-xl border border-border bg-surface p-0.5 text-xs font-bold">
           <button
             type="button"
-            onClick={() => setFormatId("badminton_doubles")}
+            onClick={() => setFormatKind("doubles")}
             className={`rounded-lg px-3 py-1.5 transition-colors cursor-pointer ${
               isDoubles
                 ? "bg-court text-court-fg"
@@ -265,7 +269,7 @@ export function GenerateMatchesButton({
           </button>
           <button
             type="button"
-            onClick={() => setFormatId("badminton_singles")}
+            onClick={() => setFormatKind("singles")}
             className={`rounded-lg px-3 py-1.5 transition-colors cursor-pointer ${
               !isDoubles
                 ? "bg-court text-court-fg"

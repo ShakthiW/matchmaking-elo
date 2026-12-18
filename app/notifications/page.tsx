@@ -5,6 +5,7 @@ import { Bell, CheckCheck } from "lucide-react";
 import { markAllNotificationsReadAction } from "@/lib/actions/matchmaking";
 import { NotificationsSkeleton } from "@/components/ui/skeletons";
 import { getNotifications } from "@/lib/api/matchmaking";
+import { requireSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Notifications",
@@ -19,18 +20,19 @@ function formatTime(iso: string) {
 }
 
 async function NotificationsList() {
+  await requireSession();
   const data = await getNotifications();
 
   if (!data) {
     return (
       <div className="rounded-2xl border border-border bg-surface p-8 text-center space-y-3">
         <Bell className="mx-auto h-7 w-7 text-muted-foreground" aria-hidden="true" />
-        <p className="text-sm font-semibold">Sign in to view notifications</p>
+        <p className="text-sm font-semibold">Unable to load notifications right now</p>
         <Link
-          href="/login"
+          href="/"
           className="btn-tactile-court inline-block rounded-xl px-4 py-2 text-xs font-extrabold"
         >
-          Sign in
+          Back to Home
         </Link>
       </div>
     );

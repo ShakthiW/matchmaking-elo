@@ -5,14 +5,22 @@ import { Crown, Info, Trophy } from "lucide-react";
 import { RankTierBadge } from "@/components/ui/rank-tier-badge";
 import { LeaderboardContentSkeleton } from "@/components/ui/skeletons";
 import { getLeaderboard } from "@/lib/api/leaderboards";
+import { requireSession } from "@/lib/auth/session";
+import {
+  SPORTS_LIST,
+  formatIdFor,
+  getSportMeta,
+  isDoublesFormat,
+  normalizeSportId,
+} from "@/lib/sports";
 
 export const metadata: Metadata = {
   title: "Ranks",
 };
 
-const FORMATS = [
-  { id: "badminton_singles", label: "Singles (1v1)" },
-  { id: "badminton_doubles", label: "Doubles (2v2)" },
+const FORMAT_KINDS = [
+  { id: "singles", label: "Singles (1v1)" },
+  { id: "doubles", label: "Doubles (2v2)" },
 ] as const;
 
 const SCOPES = [
@@ -32,42 +40,83 @@ const POOLS = [
 async function LeaderboardContent({
   searchParamsPromise,
 }: {
-  searchParamsPromise: Promise<{ format?: string; scope?: string; pool?: string }>;
+  searchParamsPromise: Promise<{
+    sport?: string;
+    format?: string;
+    scope?: string;
+    pool?: string;
+  }>;
 }) {
+  await requireSession();
   const sp = await searchParamsPromise;
-  const format =
-    sp.format === "badminton_doubles" ? "badminton_doubles" : "badminton_singles";
-  const isDoubles = format === "badminton_doubles";
+  const sport = normalizeSportId(
+    sp.sport ?? (sp.format?.includes("_") ? sp.format.split("_")[0] : "badminton")
+  );
+  const sportMeta = getSportMeta(sport);
+  const kind: "singles" | "doubles" = sp.format
+    ? isDoublesFormat(sp.format) || sp.format === "doubles"
+      ? "doubles"
+      : "singles"
+    : sportMeta.defaultFormat;
+  const format = formatIdFor(sport, kind);
+  const isDoubles = kind === "doubles";
   const scope = sp.scope ?? "national";
   const pool = sp.pool ?? "all";
 
-  const data = await getLeaderboard({ format, scope, pool });
+  const data = await getLeaderboard({ sport, format, scope, pool });
 
   return (
     <div className="space-y-5">
-      {/* Format Switcher: Singles 1v1 | Doubles 2v2 */}
-      <nav
-        aria-label="Leaderboard format"
-        className="inline-flex rounded-2xl border border-border bg-surface p-1 gap-1"
-      >
-        {FORMATS.map((f) => {
-          const active = format === f.id;
-          return (
-            <Link
-              key={f.id}
-              href={`/ranks?format=${f.id}&scope=${scope}&pool=${pool}`}
-              aria-current={active ? "page" : undefined}
-              className={`rounded-xl px-4 py-2 text-xs font-extrabold transition-colors ${
-                active
-                  ? "bg-court text-court-fg shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {f.label}
-            </Link>
-          );
-        })}
-      </nav>
+      {/* Multi-Sport Switcher + Singles / Doubles Toggle */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <nav
+          aria-label="Sport switcher"
+          className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:overflow-visible"
+        >
+          {SPORTS_LIST.map((s) => {
+            const active = sport === s.id;
+            const targetFmt = formatIdFor(s.id, s.defaultFormat);
+            return (
+              <Link
+                key={s.id}
+                href={`/ranks?sport=${s.id}&format=${targetFmt}&scope=${scope}&pool=${pool}`}
+                aria-current={active ? "page" : undefined}
+                className={`shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-extrabold transition-colors ${
+                  active
+                    ? "bg-hero text-hero-fg shadow-xs ring-1 ring-volt/40"
+                    : "border border-border bg-surface text-muted-foreground hover:text-foreground hover:border-court/40"
+                }`}
+              >
+                {s.name}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <nav
+          aria-label="Leaderboard format"
+          className="inline-flex self-start rounded-2xl border border-border bg-surface p-1 gap-1"
+        >
+          {FORMAT_KINDS.map((f) => {
+            const active = kind === f.id;
+            const targetFmt = formatIdFor(sport, f.id);
+            return (
+              <Link
+                key={f.id}
+                href={`/ranks?sport=${sport}&format=${targetFmt}&scope=${scope}&pool=${pool}`}
+                aria-current={active ? "page" : undefined}
+                className={`rounded-xl px-4 py-1.5 text-xs font-extrabold transition-colors ${
+                  active
+                    ? "bg-court text-court-fg shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {f.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
 
       {/* Scope & Pool Filter Bars */}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
@@ -80,7 +129,7 @@ async function LeaderboardContent({
             return (
               <Link
                 key={s.id}
-                href={`/ranks?format=${format}&scope=${s.id}&pool=${pool}`}
+                href={`/ranks?sport=${sport}&format=${format}&scope=${s.id}&pool=${pool}`}
                 aria-current={active ? "page" : undefined}
                 className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                   active
@@ -103,7 +152,7 @@ async function LeaderboardContent({
             return (
               <Link
                 key={p.id}
-                href={`/ranks?format=${format}&scope=${scope}&pool=${p.id}`}
+                href={`/ranks?sport=${sport}&format=${format}&scope=${scope}&pool=${p.id}`}
                 aria-current={active ? "page" : undefined}
                 className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
                   active
@@ -160,12 +209,12 @@ async function LeaderboardContent({
         <Info className="h-4 w-4 text-court shrink-0 mt-0.5" aria-hidden="true" />
         <p>
           <strong className="text-foreground">Shared Competition Ranking:</strong> Tied{" "}
-          {isDoubles ? "Doubles" : "Singles"} Elo ratings share the same rank. Players
-          graduate from <span className="font-semibold text-foreground">Provisional</span>{" "}
-          to <span className="font-semibold text-foreground">Established</span> after 10
-          confirmed ranked {isDoubles ? "doubles" : "singles"} matches.{" "}
-          <span className="font-semibold text-foreground">Active (90d)</span> requires ≥3
-          ranked matches in the last 90 days.
+          {sportMeta.name} {isDoubles ? "Doubles" : "Singles"} Elo ratings share the same
+          rank. Players graduate from{" "}
+          <span className="font-semibold text-foreground">Provisional</span> to{" "}
+          <span className="font-semibold text-foreground">Established</span> after 10
+          confirmed ranked {sportMeta.name.toLowerCase()}{" "}
+          {isDoubles ? "doubles" : "singles"} matches.
         </p>
       </div>
 
@@ -173,11 +222,14 @@ async function LeaderboardContent({
       {!data || data.entries.length === 0 ? (
         <div className="rally-card rounded-2xl border-dashed p-10 text-center space-y-2">
           <Trophy className="mx-auto h-8 w-8 text-trophy" aria-hidden="true" />
-          <h2 className="text-base font-bold">No eligible players in this pool yet</h2>
+          <h2 className="text-base font-bold">
+            No ranked {sportMeta.name} {isDoubles ? "Doubles" : "Singles"} players in this
+            pool yet
+          </h2>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
             {pool === "established" || pool === "active"
-              ? `Players need 10 confirmed ranked ${isDoubles ? "doubles" : "singles"} matches to enter the Established ladder. Switch to All Pilot or Provisional to see early Colombo standings.`
-              : `Complete and mutually confirm your first ranked ${isDoubles ? "doubles mixer" : "singles"} match to appear on the Colombo leaderboard.`}
+              ? `Players need 10 confirmed ranked ${sportMeta.name.toLowerCase()} matches to enter the Established ladder. Switch to All Pilot or Provisional to see early standings.`
+              : `Complete and mutually confirm your first ranked ${sportMeta.name.toLowerCase()} ${isDoubles ? "doubles" : "singles"} match to claim #1 on the leaderboard.`}
           </p>
         </div>
       ) : (
@@ -284,26 +336,31 @@ async function LeaderboardContent({
 export default function RanksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ format?: string; scope?: string; pool?: string }>;
+  searchParams: Promise<{
+    sport?: string;
+    format?: string;
+    scope?: string;
+    pool?: string;
+  }>;
 }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-extrabold uppercase tracking-wider text-court-strong">
-            Colombo Pilot · Season 1
+            Fiero Global Racquet Ladders · Season 1
           </p>
           <h1 className="mt-0.5 text-2xl font-black tracking-tight sm:text-3xl">
             Leaderboards
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Tie-aware competitive badminton Singles &amp; Doubles rankings powered by
-            PostgreSQL + Redis Sorted Sets.
+            Separate Elo ladders for Badminton, Padel, Pickleball &amp; Tennis — Singles
+            and Doubles — powered by PostgreSQL + Redis Sorted Sets.
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-trophy-soft px-3 py-1.5 text-xs font-extrabold text-trophy">
           <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>BWF 3×15 &amp; 3×21 Elo</span>
+          <span>4 Sports · Zero-Sum Elo</span>
         </span>
       </div>
 

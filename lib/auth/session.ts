@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
-import { cacheLife, cacheTag } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 
 export const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8080";
@@ -40,6 +40,8 @@ export const PlayerProfileSchema = z.object({
 });
 
 export const SinglesRatingSchema = z.object({
+  sport_id: z.string().optional(),
+  format_id: z.string().optional(),
   current_rating: z.number(),
   highest_rating: z.number(),
   confirmed_matches: z.number(),
@@ -62,6 +64,7 @@ export const MeResponseSchema = z.object({
   profile: PlayerProfileSchema.nullable(),
   singles_rating: SinglesRatingSchema.nullable(),
   doubles_rating: SinglesRatingSchema.nullable().optional(),
+  all_ratings: z.array(SinglesRatingSchema).optional().default([]),
   onboarding_done: z.boolean(),
 });
 
@@ -69,6 +72,7 @@ export const PublicProfileResponseSchema = z.object({
   profile: PlayerProfileSchema,
   rating: SinglesRatingSchema,
   doubles_rating: SinglesRatingSchema.optional(),
+  all_ratings: z.array(SinglesRatingSchema).optional().default([]),
   viewer: z.object({
     is_self: z.boolean(),
     can_challenge: z.boolean(),
@@ -185,6 +189,15 @@ export const getCurrentSession = cache(async (): Promise<MeResponse | null> => {
   }
 });
 
+// Defense-in-depth auth guard for Server Components: verifies active session with /v1/me.
+export async function requireSession(): Promise<MeResponse> {
+  const session = await getCurrentSession();
+  if (!session) {
+    redirect("/login?expired=1");
+  }
+  return session;
+}
+
 export async function getBlockedPlayers(): Promise<BlockedListResponse | null> {
   const token = await getAccessToken();
   if (!token) return null;
@@ -218,13 +231,16 @@ export async function getPublicPlayerProfile(
   idOrSlug: string
 ): Promise<PublicProfileResult> {
   const token = await getAccessToken();
+  if (!token) {
+    return { state: "players_only", message: "Sign in to view player profiles." };
+  }
   try {
     const res = await fetch(
       `${API_BASE_URL}/v1/players/${encodeURIComponent(idOrSlug)}`,
       {
         headers: {
           Accept: "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          Authorization: `Bearer ${token}`,
         },
         cache: "no-store",
         signal: AbortSignal.timeout(3500),
@@ -267,12 +283,15 @@ export async function getPublicPlayerProfile(
 }
 
 export async function getPlayingAreas(): Promise<PlayingArea[]> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag("playing-areas");
+  const token = await getAccessToken();
+  if (!token) return [];
   try {
     const res = await fetch(`${API_BASE_URL}/v1/playing-areas`, {
-      headers: { Accept: "application/json" },
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      cache: "no-store",
       signal: AbortSignal.timeout(3500),
     });
     if (!res.ok) return [];

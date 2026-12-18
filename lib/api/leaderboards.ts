@@ -24,6 +24,7 @@ export const LeaderboardEntrySchema = z.object({
 });
 
 export const LeaderboardResponseSchema = z.object({
+  sport_id: z.string().optional().default("badminton"),
   format: z.string().optional().default("badminton_singles"),
   scope: z.string(),
   pool: z.string(),
@@ -48,6 +49,7 @@ export const RatingPointSchema = z.object({
 
 export const MatchHistoryItemSchema = z.object({
   match_id: z.string(),
+  sport_id: z.string().optional().default("badminton"),
   format_id: z.string().optional().default("badminton_singles"),
   match_type: z.string(),
   status: z.string(),
@@ -63,6 +65,7 @@ export const MatchHistoryItemSchema = z.object({
 });
 
 export const PlayerHistoryResponseSchema = z.object({
+  sport_id: z.string().optional().default("badminton"),
   format: z.string().optional().default("badminton_singles"),
   rating_progression: z.array(RatingPointSchema),
   recent_matches: z.array(MatchHistoryItemSchema),
@@ -78,6 +81,8 @@ export const PlayerHistoryResponseSchema = z.object({
 });
 
 const RatingSnapSchema = z.object({
+  sport_id: z.string().optional(),
+  format_id: z.string().optional(),
   current_rating: z.number(),
   highest_rating: z.number(),
   confirmed_matches: z.number(),
@@ -97,6 +102,7 @@ export const HomeDashboardSchema = z.object({
     .optional(),
   rating: RatingSnapSchema.optional(),
   doubles_rating: RatingSnapSchema.optional(),
+  all_ratings: z.array(RatingSnapSchema).optional().default([]),
   lifetime_delta: z.number().optional().default(0),
   city_rank: z.number().nullable().optional(),
   national_rank: z.number().nullable().optional(),
@@ -105,6 +111,7 @@ export const HomeDashboardSchema = z.object({
   next_match: z
     .object({
       id: z.string(),
+      sport_id: z.string().optional().default("badminton"),
       format_id: z.string().optional().default("badminton_singles"),
       match_type: z.string(),
       status: z.string(),
@@ -189,11 +196,12 @@ export type AuditLogItem = z.infer<typeof AuditLogSchema>;
 
 async function authFetch<T>(path: string, schema: z.ZodType<T>): Promise<T | null> {
   const token = await getAccessToken();
+  if (!token) return null;
   try {
     const res = await fetch(`${API_BASE_URL}${path}`, {
       headers: {
         Accept: "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        Authorization: `Bearer ${token}`,
       },
       cache: "no-store",
       signal: AbortSignal.timeout(4000),
@@ -208,6 +216,7 @@ async function authFetch<T>(path: string, schema: z.ZodType<T>): Promise<T | nul
 }
 
 export async function getLeaderboard(opts: {
+  sport?: string;
   format?: string;
   scope?: string;
   pool?: string;
@@ -215,6 +224,7 @@ export async function getLeaderboard(opts: {
   district?: string;
 } = {}): Promise<LeaderboardResponse | null> {
   const qs = new URLSearchParams();
+  if (opts.sport) qs.set("sport", opts.sport);
   if (opts.format) qs.set("format", opts.format);
   if (opts.scope) qs.set("scope", opts.scope);
   if (opts.pool) qs.set("pool", opts.pool);
@@ -226,11 +236,15 @@ export async function getLeaderboard(opts: {
 
 export async function getPlayerHistory(
   idOrSlug: string,
-  format?: string
+  format?: string,
+  sport?: string
 ): Promise<PlayerHistoryResponse | null> {
-  const qs = format ? `?format=${encodeURIComponent(format)}` : "";
+  const qs = new URLSearchParams();
+  if (sport) qs.set("sport", sport);
+  if (format) qs.set("format", format);
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
   return authFetch(
-    `/v1/players/${encodeURIComponent(idOrSlug)}/history${qs}`,
+    `/v1/players/${encodeURIComponent(idOrSlug)}/history${suffix}`,
     PlayerHistoryResponseSchema
   );
 }

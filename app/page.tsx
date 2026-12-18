@@ -27,7 +27,8 @@ import {
   getBadmintonConfig,
   getColomboVenues,
 } from "@/lib/api/rally";
-import { getCurrentSession } from "@/lib/auth/session";
+import { requireSession } from "@/lib/auth/session";
+import { getSportMeta, isDoublesFormat } from "@/lib/sports";
 
 function formatSLTime(iso: string) {
   return new Intl.DateTimeFormat("en-LK", {
@@ -146,7 +147,7 @@ async function PilotSnapshotCards() {
 
 async function PlayerDashboardHero() {
   const [session, home, myActivity] = await Promise.all([
-    getCurrentSession(),
+    requireSession(),
     getHomeDashboard(),
     getMyChallengesAndMatches(),
   ]);
@@ -258,27 +259,7 @@ async function PlayerDashboardHero() {
               </div>
             ) : null}
 
-            {!session ? (
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <p className="text-xs text-hero-muted">
-                  Create your 18+ player profile to climb the Colombo badminton ladder.
-                </p>
-                <div className="flex gap-2">
-                  <Link
-                    href="/register"
-                    className="btn-tactile-volt rounded-xl px-4 py-2 text-xs font-extrabold"
-                  >
-                    Create Account
-                  </Link>
-                  <Link
-                    href="/login"
-                    className="rounded-xl border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-hero-fg hover:bg-white/15 transition-colors"
-                  >
-                    Sign In
-                  </Link>
-                </div>
-              </div>
-            ) : !session.onboarding_done ? (
+            {!session.onboarding_done ? (
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <p className="text-xs text-hero-muted">
                   Finish 60-second onboarding to unlock Colombo matchmaking.
@@ -367,9 +348,13 @@ async function PlayerDashboardHero() {
                       ({nextMatch.opponent_elo} Elo)
                     </span>
                   </p>
-                  {nextMatch.format_id === "badminton_doubles" ? (
+                  {isDoublesFormat(nextMatch.format_id) ? (
                     <span className="shrink-0 rounded-full bg-court text-court-fg px-2 py-0.5 text-[10px] font-extrabold uppercase">
-                      2v2
+                      {getSportMeta(nextMatch.sport_id).name} 2v2
+                    </span>
+                  ) : nextMatch.sport_id && nextMatch.sport_id !== "badminton" ? (
+                    <span className="shrink-0 rounded-full bg-court-soft text-court-strong px-2 py-0.5 text-[10px] font-extrabold uppercase">
+                      {getSportMeta(nextMatch.sport_id).name}
                     </span>
                   ) : null}
                 </div>
@@ -451,7 +436,7 @@ export default function HomePage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-extrabold uppercase tracking-wider text-court-strong">
-            Fiero · Colombo Badminton Arena
+            Fiero · Multi-Sport Racquet Arena
           </p>
           <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">
             Find your opponent. Earn your rank.

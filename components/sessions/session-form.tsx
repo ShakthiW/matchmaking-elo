@@ -8,6 +8,12 @@ import type { PlayingArea } from "@/lib/auth/session";
 import type { Venue } from "@/lib/api/rally";
 import type { GroupListItem } from "@/lib/api/groups";
 import { getColomboQuickTimes, matchAreaForVenue } from "@/lib/utils/quick-times";
+import {
+  SPORTS_LIST,
+  formatIdFor,
+  getSportMeta,
+  type SportId,
+} from "@/lib/sports";
 
 const initialState: ActionState = {};
 
@@ -33,9 +39,9 @@ export function SessionForm({
     createSessionAction,
     initialState
   );
-  const [formatId, setFormatId] = useState<"badminton_singles" | "badminton_doubles">(
-    "badminton_singles"
-  );
+  const [sportId, setSportId] = useState<SportId>("badminton");
+  const [formatKind, setFormatKind] = useState<"singles" | "doubles">("singles");
+  const [scoringId, setScoringId] = useState("badminton_3x15_bwf_2027");
   const [maxPlayers, setMaxPlayers] = useState(8);
   const [courtFee, setCourtFee] = useState(2400);
   const [shuttleFee, setShuttleFee] = useState(1600);
@@ -46,6 +52,26 @@ export function SessionForm({
     const matched = venues[0] ? matchAreaForVenue(venues[0].area, areas) : undefined;
     return matched?.code ?? areas[3]?.code ?? "colombo-07";
   });
+
+  const sportMeta = getSportMeta(sportId);
+  const filteredVenues = useMemo(() => {
+    const matching = venues.filter((v) => (v.sports ?? ["badminton"]).includes(sportId));
+    return matching.length > 0 ? matching : venues;
+  }, [venues, sportId]);
+
+  function handleSportChange(nextSport: SportId) {
+    setSportId(nextSport);
+    const meta = getSportMeta(nextSport);
+    setFormatKind(meta.defaultFormat);
+    setScoringId(meta.defaultScoringId);
+    if (meta.defaultFormat === "doubles" && maxPlayers < 4) setMaxPlayers(8);
+    const firstMatching = venues.find((v) => (v.sports ?? ["badminton"]).includes(nextSport));
+    if (firstMatching) {
+      setVenueId(firstMatching.id);
+      const matched = matchAreaForVenue(firstMatching.area, areas);
+      if (matched) setPlayingArea(matched.code);
+    }
+  }
 
   function handleVenueChange(nextVenueId: string) {
     setVenueId(nextVenueId);
@@ -74,6 +100,28 @@ export function SessionForm({
         </div>
       ) : null}
 
+      {/* Sport Selector: Badminton · Padel · Pickleball · Tennis */}
+      <div className="space-y-1.5">
+        <span className="block text-xs font-medium">Sport</span>
+        <input type="hidden" name="sport_id" value={sportId} />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {SPORTS_LIST.map((sp) => (
+            <button
+              key={sp.id}
+              type="button"
+              onClick={() => handleSportChange(sp.id)}
+              className={`rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                sportId === sp.id
+                  ? "border-court bg-court text-court-fg"
+                  : "border-border bg-background text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {sp.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="space-y-1.5">
         <label htmlFor="sess-title" className="block text-xs font-medium">
           Session title
@@ -85,7 +133,7 @@ export function SessionForm({
           required
           minLength={3}
           maxLength={100}
-          placeholder="e.g., Thursday Night MBA Singles Ladder"
+          placeholder={`e.g., Thursday Night ${sportMeta.name} ${formatKind === "doubles" ? "Americano Mixer" : "Singles Ladder"}`}
           className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-court"
         />
       </div>
@@ -93,7 +141,7 @@ export function SessionForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <label htmlFor="sess-venue" className="block text-xs font-medium">
-            Colombo court / venue
+            Colombo {sportMeta.name.toLowerCase()} court / venue
           </label>
           <select
             id="sess-venue"
@@ -103,7 +151,7 @@ export function SessionForm({
             className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-court"
           >
             <option value="">Custom court name</option>
-            {venues.map((v) => (
+            {filteredVenues.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.name} ({v.area})
               </option>
@@ -189,18 +237,18 @@ export function SessionForm({
       {/* Format Selector: Singles (1v1) vs Doubles (2v2 Club Mixer) */}
       <div className="space-y-1.5">
         <span className="block text-xs font-medium">Match format</span>
-        <input type="hidden" name="format_id" value={formatId} />
+        <input type="hidden" name="format_id" value={formatIdFor(sportId, formatKind)} />
         <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
-            onClick={() => setFormatId("badminton_singles")}
+            onClick={() => setFormatKind("singles")}
             className={`rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
-              formatId === "badminton_singles"
+              formatKind === "singles"
                 ? "border-court bg-court-soft text-court-strong"
                 : "border-border bg-background text-muted-foreground hover:text-foreground"
             }`}
           >
-            <p className="text-xs font-extrabold">Singles (1v1)</p>
+            <p className="text-xs font-extrabold">{sportMeta.name} Singles (1v1)</p>
             <p className="text-[11px] opacity-80 mt-0.5">
               Elo-balanced 1v1 ladder courts
             </p>
@@ -208,21 +256,41 @@ export function SessionForm({
           <button
             type="button"
             onClick={() => {
-              setFormatId("badminton_doubles");
+              setFormatKind("doubles");
               if (maxPlayers < 4) setMaxPlayers(8);
             }}
             className={`rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
-              formatId === "badminton_doubles"
+              formatKind === "doubles"
                 ? "border-court bg-court-soft text-court-strong"
                 : "border-border bg-background text-muted-foreground hover:text-foreground"
             }`}
           >
-            <p className="text-xs font-extrabold">Doubles (2v2 Mixer)</p>
+            <p className="text-xs font-extrabold">{sportMeta.name} Doubles (2v2 Mixer)</p>
             <p className="text-[11px] opacity-80 mt-0.5">
               Balanced, Americano &amp; King of Court
             </p>
           </button>
         </div>
+      </div>
+
+      {/* Scoring Profile */}
+      <div className="space-y-1.5">
+        <label htmlFor="sess-scoring" className="block text-xs font-medium">
+          {sportMeta.name} scoring rules
+        </label>
+        <select
+          id="sess-scoring"
+          name="scoring_profile_id"
+          value={scoringId}
+          onChange={(e) => setScoringId(e.target.value)}
+          className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-court"
+        >
+          {sportMeta.scoringOptions.map((opt) => (
+            <option key={opt.id} value={opt.id}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* Capacity, Ranked/Casual, and Elo Gating */}
@@ -239,7 +307,7 @@ export function SessionForm({
             id="sess-max"
             name="max_players"
             type="number"
-            min={formatId === "badminton_doubles" ? 4 : 2}
+            min={formatKind === "doubles" ? 4 : 2}
             max={32}
             value={maxPlayers}
             onChange={(e) => setMaxPlayers(Number(e.target.value) || 2)}

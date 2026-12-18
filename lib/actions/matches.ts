@@ -150,7 +150,7 @@ export async function cancelMatchAction(matchId: string): Promise<ActionState> {
 
 export async function generateSessionMatchesAction(
   sessionId: string,
-  opts: { mode?: "balanced" | "americano" | "king_of_court"; formatId?: "badminton_singles" | "badminton_doubles" } = {}
+  opts: { mode?: "balanced" | "americano" | "king_of_court"; formatId?: string } = {}
 ): Promise<ActionState & { benchNames?: string[]; roundNumber?: number }> {
   const token = await getValidActionToken();
   if (!token) redirect("/login");
@@ -187,7 +187,7 @@ export async function generateSessionMatchesAction(
 
     const benchNames = (data.bench ?? []).map((b) => b.display_name).filter(Boolean);
     const roundLabel = data.round_number ? `Round ${data.round_number}: ` : "";
-    const fmtLabel = data.format_id === "badminton_doubles" ? "Doubles 2v2" : "Singles 1v1";
+    const fmtLabel = (data.format_id ?? "").endsWith("_doubles") ? "Doubles 2v2" : "Singles 1v1";
     const benchSuffix =
       benchNames.length > 0 ? ` • Sitting out this round: ${benchNames.join(", ")}` : "";
 

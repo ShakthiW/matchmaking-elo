@@ -8,6 +8,7 @@ export const TournamentListItemSchema = z.object({
   organizer_id: z.string(),
   organizer_name: z.string(),
   organizer_slug: z.string(),
+  sport_id: z.string().optional().default("badminton"),
   format_id: z.string(),
   match_type: z.string(),
   scoring_profile_id: z.string(),
@@ -74,6 +75,7 @@ export const TournamentDetailSchema = z.object({
     slug: z.string(),
     organizer_id: z.string(),
     group_id: z.string().nullable().optional(),
+    sport_id: z.string().optional().default("badminton"),
     format_id: z.string(),
     match_type: z.string(),
     scoring_profile_id: z.string(),
@@ -118,11 +120,12 @@ export type TournamentDetail = z.infer<typeof TournamentDetailSchema>;
 
 async function authFetch<T>(path: string, schema: z.ZodType<T>): Promise<T | null> {
   const token = await getAccessToken();
+  if (!token) return null;
   try {
     const res = await fetch(`${API_BASE_URL}${path}`, {
       headers: {
         Accept: "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        Authorization: `Bearer ${token}`,
       },
       cache: "no-store",
       signal: AbortSignal.timeout(4000),
@@ -137,10 +140,12 @@ async function authFetch<T>(path: string, schema: z.ZodType<T>): Promise<T | nul
 }
 
 export async function getTournaments(opts: {
+  sport?: string;
   status?: string;
   format?: string;
 } = {}): Promise<TournamentListItem[]> {
   const qs = new URLSearchParams();
+  if (opts.sport && opts.sport !== "all") qs.set("sport", opts.sport);
   if (opts.status) qs.set("status", opts.status);
   if (opts.format) qs.set("format", opts.format);
   const suffix = qs.toString() ? `?${qs.toString()}` : "";

@@ -75,11 +75,12 @@ export type SessionMessage = z.infer<typeof SessionMessageSchema>;
 
 async function authFetch<T>(path: string, schema: z.ZodType<T>): Promise<T | null> {
   const token = await getAccessToken();
+  if (!token) return null;
   try {
     const res = await fetch(`${API_BASE_URL}${path}`, {
       headers: {
         Accept: "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        Authorization: `Bearer ${token}`,
       },
       cache: "no-store",
       signal: AbortSignal.timeout(4000),

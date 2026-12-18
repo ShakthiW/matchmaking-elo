@@ -111,13 +111,14 @@ export type MatchDetail = z.infer<typeof MatchDetailSchema>;
 
 export async function getMatchDetail(id: string): Promise<MatchDetail | null> {
   const token = await getAccessToken();
+  if (!token) return null;
   try {
     const res = await fetch(
       `${API_BASE_URL}/v1/matches/${encodeURIComponent(id)}`,
       {
         headers: {
           Accept: "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          Authorization: `Bearer ${token}`,
         },
         cache: "no-store",
         signal: AbortSignal.timeout(4000),

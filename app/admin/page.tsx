@@ -10,6 +10,7 @@ import {
 } from "@/components/admin/admin-console";
 import { AdminSkeleton } from "@/components/ui/skeletons";
 import { getAdminConsoleData } from "@/lib/api/leaderboards";
+import { requireSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Admin Console",
@@ -24,6 +25,7 @@ function formatDate(iso: string) {
 }
 
 async function AdminContent() {
+  await requireSession();
   const data = await getAdminConsoleData();
 
   if (!data) {

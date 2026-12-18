@@ -7,6 +7,7 @@ import type { ActionState } from "@/lib/actions/identity";
 import type { PlayingArea } from "@/lib/auth/session";
 import type { Venue } from "@/lib/api/rally";
 import { getColomboQuickTimes, matchAreaForVenue } from "@/lib/utils/quick-times";
+import { SPORTS_LIST, getSportMeta, type SportId } from "@/lib/sports";
 
 const initialState: ActionState = {};
 
@@ -34,7 +35,9 @@ export function ChallengeForm({
     createChallengeAction,
     initialState
   );
+  const [sportId, setSportId] = useState<SportId>("badminton");
   const [matchType, setMatchType] = useState<"ranked" | "casual">("ranked");
+  const [scoringId, setScoringId] = useState("badminton_3x15_bwf_2027");
   const quickTimes = useMemo(() => getColomboQuickTimes(), []);
   const [proposedAt, setProposedAt] = useState(() => defaultFutureDateTime());
   const [venueId, setVenueId] = useState(venues[0]?.id ?? "");
@@ -42,6 +45,24 @@ export function ChallengeForm({
     const matched = venues[0] ? matchAreaForVenue(venues[0].area, areas) : undefined;
     return matched?.name ?? areas[3]?.name ?? "Colombo 07 (Cinnamon Gardens)";
   });
+
+  const sportMeta = getSportMeta(sportId);
+  const filteredVenues = useMemo(() => {
+    const matching = venues.filter((v) => (v.sports ?? ["badminton"]).includes(sportId));
+    return matching.length > 0 ? matching : venues;
+  }, [venues, sportId]);
+
+  function handleSportChange(nextSport: SportId) {
+    setSportId(nextSport);
+    const meta = getSportMeta(nextSport);
+    setScoringId(meta.defaultScoringId);
+    const firstMatching = venues.find((v) => (v.sports ?? ["badminton"]).includes(nextSport));
+    if (firstMatching) {
+      setVenueId(firstMatching.id);
+      const matched = matchAreaForVenue(firstMatching.area, areas);
+      if (matched) setPlayingArea(matched.name);
+    }
+  }
 
   function handleVenueChange(nextVenueId: string) {
     setVenueId(nextVenueId);
@@ -67,10 +88,32 @@ export function ChallengeForm({
         </div>
       ) : null}
 
+      {/* Sport Selector */}
+      <div className="space-y-1.5">
+        <span className="block text-xs font-medium">Sport</span>
+        <input type="hidden" name="sport_id" value={sportId} />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {SPORTS_LIST.map((sp) => (
+            <button
+              key={sp.id}
+              type="button"
+              onClick={() => handleSportChange(sp.id)}
+              className={`rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors cursor-pointer ${
+                sportId === sp.id
+                  ? "border-court bg-court text-court-fg"
+                  : "border-border bg-background text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {sp.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {mode === "direct" && opponentName ? (
         <div className="rounded-xl border border-court/25 bg-court-soft/50 px-4 py-3 text-xs">
           Challenging <strong className="text-foreground">{opponentName}</strong> to a{" "}
-          <strong>Badminton Singles</strong> match.
+          <strong>{sportMeta.name} Singles</strong> match.
         </div>
       ) : null}
 
@@ -83,7 +126,16 @@ export function ChallengeForm({
             id="ch-type"
             name="match_type"
             value={matchType}
-            onChange={(e) => setMatchType(e.target.value as "ranked" | "casual")}
+            onChange={(e) => {
+              const next = e.target.value as "ranked" | "casual";
+              setMatchType(next);
+              if (next === "ranked") {
+                const isRankedOpt = sportMeta.scoringOptions.find(
+                  (o) => o.id === scoringId && o.ranked
+                );
+                if (!isRankedOpt) setScoringId(sportMeta.defaultScoringId);
+              }
+            }}
             className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-court"
           >
             <option value="ranked">Ranked (Updates Elo)</option>
@@ -93,19 +145,22 @@ export function ChallengeForm({
 
         <div className="space-y-1.5">
           <label htmlFor="ch-scoring" className="block text-xs font-medium">
-            Scoring rules
+            {sportMeta.name} scoring rules
           </label>
           <select
             id="ch-scoring"
             name="scoring_profile_id"
-            defaultValue="badminton_3x15_bwf_2027"
+            value={scoringId}
+            onChange={(e) => setScoringId(e.target.value)}
             className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-court"
           >
-            <option value="badminton_3x15_bwf_2027">BWF 3×15 (2027 Default)</option>
-            <option value="badminton_3x21_classic">Classic 3×21</option>
-            {matchType === "casual" ? (
-              <option value="badminton_custom_casual">Custom Recreational</option>
-            ) : null}
+            {sportMeta.scoringOptions
+              .filter((o) => matchType === "casual" || o.ranked)
+              .map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
           </select>
         </div>
       </div>
@@ -184,7 +239,7 @@ export function ChallengeForm({
             className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-court"
           >
             <option value="">Custom / Court to be agreed</option>
-            {venues.map((v) => (
+            {filteredVenues.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.name} ({v.area})
               </option>

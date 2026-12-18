@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { LoginForm } from "@/components/auth/login-form";
 import { BrandMark } from "@/components/ui/brand-mark";
@@ -6,26 +7,47 @@ export const metadata: Metadata = {
   title: "Sign In",
 };
 
-export default function LoginPage() {
+async function LoginFormSection({
+  searchParamsPromise,
+}: {
+  searchParamsPromise: Promise<{ next?: string; expired?: string }>;
+}) {
+  const sp = await searchParamsPromise;
+  const nextPath =
+    sp.next && sp.next.startsWith("/") && !sp.next.startsWith("//")
+      ? sp.next
+      : undefined;
+  const sessionExpired = sp.expired === "1";
+
+  return <LoginForm nextPath={nextPath} sessionExpired={sessionExpired} />;
+}
+
+export default function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string; expired?: string }>;
+}) {
   return (
-    <div className="max-w-md mx-auto py-4 sm:py-8">
+    <div className="w-full max-w-md mx-auto py-4 sm:py-8">
       <div className="rally-card rounded-3xl overflow-hidden">
         <div className="rally-hero p-6 flex items-center gap-3.5">
           <BrandMark size="lg" />
           <div>
             <p className="text-[11px] font-extrabold uppercase tracking-wider text-volt">
-              FIERO
+              FIERO · PLAYERS ONLY
             </p>
             <h1 className="text-2xl font-black tracking-tight text-hero-fg">
               Welcome back
             </h1>
             <p className="text-xs text-hero-muted">
-              Sign in to challenge Colombo players &amp; climb the Elo ladder.
+              Sign in to access Colombo courts, clubs, knockouts &amp; Elo rankings.
             </p>
           </div>
         </div>
         <div className="p-6 sm:p-8">
-          <LoginForm />
+          <Suspense fallback={<LoginForm />}>
+            <LoginFormSection searchParamsPromise={searchParams} />
+          </Suspense>
         </div>
       </div>
     </div>

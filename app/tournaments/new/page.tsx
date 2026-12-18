@@ -6,33 +6,19 @@ import { TournamentForm } from "@/components/tournaments/tournament-form";
 import { FormPageSkeleton } from "@/components/ui/skeletons";
 import { getGroups } from "@/lib/api/groups";
 import { getColomboVenues } from "@/lib/api/rally";
-import { getCurrentSession, getPlayingAreas } from "@/lib/auth/session";
+import { getPlayingAreas, requireSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Host Knockout Tournament",
 };
 
 async function NewTournamentFormContent() {
-  const [session, areas, venueData, groups] = await Promise.all([
-    getCurrentSession(),
+  const [, areas, venueData, groups] = await Promise.all([
+    requireSession(),
     getPlayingAreas(),
     getColomboVenues("Colombo"),
     getGroups(true),
   ]);
-
-  if (!session) {
-    return (
-      <div className="rally-card rounded-2xl p-8 text-center space-y-3">
-        <p className="text-sm font-bold">Sign in to host a knockout tournament</p>
-        <Link
-          href="/login"
-          className="btn-tactile-court inline-block rounded-xl px-5 py-2.5 text-xs font-extrabold"
-        >
-          Sign in
-        </Link>
-      </div>
-    );
-  }
 
   const managedGroups = groups.filter(
     (g) => g.viewer_role === "owner" || g.viewer_role === "co_organizer"

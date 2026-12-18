@@ -23,6 +23,7 @@ export async function createTournamentAction(
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
   const groupId = String(formData.get("group_id") ?? "").trim();
+  const sportId = String(formData.get("sport_id") ?? "badminton").trim();
   const formatId = String(formData.get("format_id") ?? "badminton_singles").trim();
   const matchType = String(formData.get("match_type") ?? "ranked").trim();
   const scoringProfileId = String(
@@ -50,6 +51,7 @@ export async function createTournamentAction(
         title,
         description,
         group_id: groupId || null,
+        sport_id: sportId,
         format_id: formatId,
         match_type: matchType,
         scoring_profile_id: scoringProfileId,

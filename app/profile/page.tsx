@@ -6,22 +6,20 @@ import {
   BarChart3,
   ExternalLink,
   History,
-  LogIn,
   LogOut,
   MapPin,
   ShieldAlert,
   ShieldCheck,
-  UserPlus,
 } from "lucide-react";
 import { ProfileSettingsForm } from "@/components/profile/profile-settings-form";
 import { RatingChart } from "@/components/profile/rating-chart";
-import { BrandMark } from "@/components/ui/brand-mark";
 import { RankTierBadge } from "@/components/ui/rank-tier-badge";
 import { ProfileSkeleton } from "@/components/ui/skeletons";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { logoutAction, unblockPlayerAction } from "@/lib/actions/identity";
 import { getPlayerHistory } from "@/lib/api/leaderboards";
-import { getBlockedPlayers, getCurrentSession } from "@/lib/auth/session";
+import { getBlockedPlayers, requireSession } from "@/lib/auth/session";
+import { getSportMeta, isDoublesFormat, normalizeSportId } from "@/lib/sports";
 
 export const metadata: Metadata = {
   title: "Profile",
@@ -46,54 +44,21 @@ function formatDate(iso: string) {
 async function ProfileContent({
   searchParamsPromise,
 }: {
-  searchParamsPromise: Promise<{ format?: string }>;
+  searchParamsPromise: Promise<{ sport?: string; format?: string }>;
 }) {
   const [sp, session, blockedData] = await Promise.all([
     searchParamsPromise,
-    getCurrentSession(),
+    requireSession(),
     getBlockedPlayers(),
   ]);
+  const activeSport = normalizeSportId(
+    sp.sport ?? (sp.format?.includes("_") ? sp.format.split("_")[0] : "badminton")
+  );
   const activeFormat =
-    sp.format === "badminton_doubles" ? "badminton_doubles" : "badminton_singles";
-  const isDoublesView = activeFormat === "badminton_doubles";
-
-  if (!session) {
-    return (
-      <div className="space-y-6">
-        <div className="rally-hero rounded-3xl p-8 text-center space-y-4">
-          <div className="mx-auto flex justify-center">
-            <BrandMark size="lg" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-black tracking-tight text-hero-fg">
-              Your Competitive Identity
-            </h1>
-            <p className="mt-1.5 text-xs text-hero-muted max-w-md mx-auto">
-              Create an 18+ player account to start at 1,200 Provisional Elo, discover
-              Colombo badminton opponents, and track your rating progression.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Link
-              href="/register"
-              className="btn-tactile-volt inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-extrabold"
-            >
-              <UserPlus className="h-4 w-4" aria-hidden="true" />
-              <span>Create 18+ Account</span>
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-2.5 text-sm font-bold text-hero-fg hover:bg-white/15 transition-colors"
-            >
-              <LogIn className="h-4 w-4" aria-hidden="true" />
-              <span>Sign In</span>
-            </Link>
-          </div>
-        </div>
-        <ThemeSwitcher />
-      </div>
-    );
-  }
+    sp.format && sp.format.includes("_")
+      ? sp.format
+      : `${activeSport}_singles`;
+  const isDoublesView = isDoublesFormat(activeFormat);
 
   if (!session.onboarding_done || !session.profile) {
     return (
@@ -128,12 +93,42 @@ async function ProfileContent({
     );
   }
 
-  const { profile, singles_rating: rating, doubles_rating: doublesRating, user } = session;
-  const history = await getPlayerHistory(profile.user_id, activeFormat);
+  const {
+    profile,
+    singles_rating: rating,
+    doubles_rating: doublesRating,
+    all_ratings: allRatings,
+    user,
+  } = session;
+  const history = await getPlayerHistory(profile.user_id, activeFormat, activeSport);
   const currentElo = rating?.current_rating ?? 1200;
   const doublesElo = doublesRating?.current_rating ?? 1200;
-  const activeRating = isDoublesView ? doublesRating : rating;
-  const activeElo = isDoublesView ? doublesElo : currentElo;
+  const matchedRating = allRatings.find(
+    (r) => r.format_id === activeFormat && (r.sport_id ?? activeSport) === activeSport
+  );
+  const activeRating =
+    matchedRating ?? (activeFormat === "badminton_doubles" ? doublesRating : rating);
+  const activeElo = activeRating?.current_rating ?? 1200;
+  const activeSportMeta = getSportMeta(activeSport);
+
+  // Build dynamic multi-sport pill list (always Badminton Singles/Doubles + any other played sports!)
+  const ratingTabs: Array<{ sport: string; format: string; label: string; elo: number }> = [
+    { sport: "badminton", format: "badminton_singles", label: "Badminton Singles", elo: currentElo },
+    { sport: "badminton", format: "badminton_doubles", label: "Badminton Doubles", elo: doublesElo },
+  ];
+  for (const r of allRatings) {
+    if (!r.format_id || r.format_id === "badminton_singles" || r.format_id === "badminton_doubles") {
+      continue;
+    }
+    const sId = normalizeSportId(r.sport_id ?? r.format_id.split("_")[0]);
+    const label = `${getSportMeta(sId).name} ${isDoublesFormat(r.format_id) ? "Doubles" : "Singles"}`;
+    ratingTabs.push({
+      sport: sId,
+      format: r.format_id,
+      label,
+      elo: r.current_rating,
+    });
+  }
 
   const winPct =
     activeRating && activeRating.confirmed_matches > 0
@@ -206,38 +201,33 @@ async function ProfileContent({
         </div>
       </div>
 
-      {/* Dual-Elo Format Toggle + Statistics Strip */}
+      {/* Multi-Sport & Format Rating Toggle + Statistics Strip */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
           <nav
             aria-label="Rating format view"
-            className="inline-flex rounded-xl border border-border bg-surface p-1 gap-1 text-xs font-extrabold"
+            className="max-w-full min-w-0 flex gap-1 overflow-x-auto no-scrollbar rounded-xl border border-border bg-surface p-1 text-xs font-extrabold"
           >
-            <Link
-              href="/profile?format=badminton_singles"
-              aria-current={!isDoublesView ? "page" : undefined}
-              className={`rounded-lg px-3.5 py-1.5 transition-colors ${
-                !isDoublesView
-                  ? "bg-court text-court-fg"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Singles ({currentElo})
-            </Link>
-            <Link
-              href="/profile?format=badminton_doubles"
-              aria-current={isDoublesView ? "page" : undefined}
-              className={`rounded-lg px-3.5 py-1.5 transition-colors ${
-                isDoublesView
-                  ? "bg-court text-court-fg"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Doubles ({doublesElo})
-            </Link>
+            {ratingTabs.map((tab) => {
+              const isCurrent = tab.format === activeFormat;
+              return (
+                <Link
+                  key={tab.format}
+                  href={`/profile?sport=${tab.sport}&format=${tab.format}`}
+                  aria-current={isCurrent ? "page" : undefined}
+                  className={`shrink-0 whitespace-nowrap rounded-lg px-3.5 py-1.5 transition-colors tabular-nums ${
+                    isCurrent
+                      ? "bg-court text-court-fg"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {tab.label} ({tab.elo})
+                </Link>
+              );
+            })}
           </nav>
           <span className="text-[11px] font-semibold text-muted-foreground capitalize">
-            {isDoublesView ? "Doubles 2v2" : "Singles 1v1"} ·{" "}
+            {activeSportMeta.name} {isDoublesView ? "Doubles 2v2" : "Singles 1v1"} ·{" "}
             {activeRating?.status ?? "provisional"}
           </span>
         </div>
@@ -245,7 +235,7 @@ async function ProfileContent({
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rally-card rounded-2xl p-4">
             <p className="text-xs font-semibold text-muted-foreground">
-              {isDoublesView ? "Doubles Elo" : "Singles Elo"}
+              {activeSportMeta.name} {isDoublesView ? "Doubles" : "Singles"} Elo
             </p>
             <p className="mt-1 text-2xl font-black tabular-nums">
               {activeElo.toLocaleString()}
@@ -291,7 +281,7 @@ async function ProfileContent({
 
       {/* Playing Zones + Live Match History */}
       <div className="grid gap-4 md:grid-cols-12">
-        <div className="md:col-span-5 rally-card rounded-2xl p-5 space-y-3">
+        <div className="min-w-0 md:col-span-5 rally-card rounded-2xl p-5 space-y-3">
           <h2 className="text-sm font-bold flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-court" aria-hidden="true" />
             <span>Playing Zones &amp; Availability</span>
@@ -322,7 +312,7 @@ async function ProfileContent({
           </div>
         </div>
 
-        <div className="md:col-span-7 rally-card rounded-2xl p-5 space-y-3">
+        <div className="min-w-0 md:col-span-7 rally-card rounded-2xl p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold flex items-center gap-2">
               <History className="h-4 w-4 text-court" aria-hidden="true" />
@@ -360,7 +350,8 @@ async function ProfileContent({
                       </span>
                       <div className="min-w-0">
                         <p className="text-xs font-bold truncate">
-                          {m.format_id === "badminton_doubles" ? "[2v2] " : ""}vs{" "}
+                          [{getSportMeta(m.sport_id).name}
+                          {isDoublesFormat(m.format_id) ? " 2v2" : ""}] vs{" "}
                           {m.opponent_name}
                         </p>
                         <p className="text-[11px] text-muted-foreground tabular-nums truncate">
@@ -442,7 +433,7 @@ async function ProfileContent({
 export default function ProfilePage({
   searchParams,
 }: {
-  searchParams: Promise<{ format?: string }>;
+  searchParams: Promise<{ sport?: string; format?: string }>;
 }) {
   return (
     <Suspense fallback={<ProfileSkeleton />}>

@@ -1,11 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { SessionForm } from "@/components/sessions/session-form";
 import { FormFieldsSkeleton } from "@/components/ui/skeletons";
 import { getGroups } from "@/lib/api/groups";
 import { getColomboVenues } from "@/lib/api/rally";
-import { getCurrentSession, getPlayingAreas } from "@/lib/auth/session";
+import { getPlayingAreas, requireSession } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Host Group Session",
@@ -16,17 +15,13 @@ async function NewSessionContent({
 }: {
   searchParamsPromise: Promise<{ group?: string }>;
 }) {
-  const [sp, session, areas, venueData, myGroups] = await Promise.all([
+  const [sp, , areas, venueData, myGroups] = await Promise.all([
     searchParamsPromise,
-    getCurrentSession(),
+    requireSession(),
     getPlayingAreas(),
     getColomboVenues("Colombo"),
     getGroups(true),
   ]);
-
-  if (!session) {
-    redirect("/login");
-  }
 
   return (
     <SessionForm
@@ -50,7 +45,7 @@ export default function NewSessionPage({
           Group Session Poll · Auto-Waitlist + LKR Split + Recurring
         </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight">
-          Host a Colombo badminton session
+          Host a Colombo racquet session
         </h1>
         <p className="mt-1 text-xs text-muted-foreground">
           Replace WhatsApp thumbs-up chaos with 1-tap RSVP, automatic FIFO waitlists,

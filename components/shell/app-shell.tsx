@@ -21,6 +21,8 @@ const NAV_ITEMS = [
   { href: "/profile", label: "Profile", icon: User },
 ] as const;
 
+const AUTH_ROUTES = new Set(["/login", "/register"]);
+
 function isRouteActive(pathname: string | null, href: string) {
   if (!pathname) return false;
   if (href === "/") return pathname === "/";
@@ -74,15 +76,6 @@ function DesktopNavList({
   );
 }
 
-function ActiveDesktopNav({
-  matchesBadge,
-}: {
-  matchesBadge?: React.ReactNode;
-}) {
-  const pathname = usePathname();
-  return <DesktopNavList pathname={pathname} matchesBadge={matchesBadge} />;
-}
-
 function MobileNavList({
   pathname,
   mobileMatchesBadge,
@@ -119,33 +112,34 @@ function MobileNavList({
   );
 }
 
-function ActiveMobileNav({
-  mobileMatchesBadge,
-}: {
-  mobileMatchesBadge?: React.ReactNode;
-}) {
-  const pathname = usePathname();
-  return (
-    <MobileNavList
-      pathname={pathname}
-      mobileMatchesBadge={mobileMatchesBadge}
-    />
-  );
-}
-
-export function AppShell({
-  children,
-  notificationBadge,
-  mobileNotificationBadge,
-  matchesBadge,
-  mobileMatchesBadge,
-}: {
+type AppShellProps = {
   children: React.ReactNode;
   notificationBadge?: React.ReactNode;
   mobileNotificationBadge?: React.ReactNode;
   matchesBadge?: React.ReactNode;
   mobileMatchesBadge?: React.ReactNode;
-}) {
+};
+
+function AppShellInner({
+  children,
+  notificationBadge,
+  mobileNotificationBadge,
+  matchesBadge,
+  mobileMatchesBadge,
+}: AppShellProps) {
+  const pathname = usePathname();
+  const isAuthPage = Boolean(pathname && AUTH_ROUTES.has(pathname));
+
+  if (isAuthPage) {
+    return (
+      <div className="min-h-dvh bg-background text-foreground flex flex-col">
+        <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-8 sm:py-12 flex flex-col justify-center">
+          <ViewTransition>{children}</ViewTransition>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-dvh bg-background text-foreground flex flex-col md:flex-row">
       {/* Desktop Sidebar */}
@@ -163,18 +157,12 @@ export function AppShell({
               FIERO
             </span>
             <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-volt px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-volt-fg">
-              Badminton · S1
+              Multi-Sport · S1
             </span>
           </div>
         </Link>
 
-        <Suspense
-          fallback={
-            <DesktopNavList pathname={null} matchesBadge={matchesBadge} />
-          }
-        >
-          <ActiveDesktopNav matchesBadge={matchesBadge} />
-        </Suspense>
+        <DesktopNavList pathname={pathname} matchesBadge={matchesBadge} />
 
         <div className="mt-6 space-y-2.5">
           <Link
@@ -192,13 +180,13 @@ export function AppShell({
 
           <div className="rounded-2xl rally-hero p-3.5 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <p className="font-bold text-hero-fg">Colombo Pilot</p>
+              <p className="font-bold text-hero-fg">Colombo Arena</p>
               <span className="rounded-full bg-volt px-2 py-0.5 text-[10px] font-extrabold text-volt-fg">
                 18+
               </span>
             </div>
             <p className="mt-1.5 text-[11px] leading-relaxed text-hero-muted">
-              BWF 3×15 &amp; 3×21 Elo singles. Approximate playing zones only.
+              Badminton, Padel, Pickleball &amp; Tennis Elo. Members only.
             </p>
           </div>
         </div>
@@ -224,7 +212,7 @@ export function AppShell({
               {mobileNotificationBadge}
             </Link>
             <span className="rounded-full bg-volt px-2.5 py-1 text-[11px] font-extrabold text-volt-fg">
-              Colombo Pilot
+              Colombo Arena
             </span>
           </div>
         </header>
@@ -239,17 +227,27 @@ export function AppShell({
         aria-label="Mobile navigation"
         className="fixed bottom-0 inset-x-0 z-40 border-t border-border bg-surface/95 backdrop-blur-md md:hidden"
       >
-        <Suspense
-          fallback={
-            <MobileNavList
-              pathname={null}
-              mobileMatchesBadge={mobileMatchesBadge}
-            />
-          }
-        >
-          <ActiveMobileNav mobileMatchesBadge={mobileMatchesBadge} />
-        </Suspense>
+        <MobileNavList
+          pathname={pathname}
+          mobileMatchesBadge={mobileMatchesBadge}
+        />
       </nav>
     </div>
+  );
+}
+
+export function AppShell(props: AppShellProps) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-dvh bg-background text-foreground flex flex-col">
+          <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-8 sm:py-12">
+            {props.children}
+          </main>
+        </div>
+      }
+    >
+      <AppShellInner {...props} />
+    </Suspense>
   );
 }
