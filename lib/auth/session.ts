@@ -1,0 +1,284 @@
+import "server-only";
+import { cache } from "react";
+import { cookies, headers } from "next/headers";
+import { cacheLife, cacheTag } from "next/cache";
+import { z } from "zod";
+
+export const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8080";
+export const ACCESS_COOKIE = "rally_access_token";
+export const REFRESH_COOKIE = "rally_refresh_token";
+
+export const PlayingAreaSchema = z.object({
+  code: z.string(),
+  name: z.string(),
+  city: z.string(),
+  district: z.string(),
+  latitude: z.number(),
+  longitude: z.number(),
+});
+
+export const PrivacySchema = z.object({
+  profile_visibility: z.enum(["public", "players_only", "private"]),
+  show_casual_history: z.boolean(),
+});
+
+export const PlayerProfileSchema = z.object({
+  user_id: z.string(),
+  display_name: z.string(),
+  slug: z.string(),
+  avatar_url: z.string().optional().default(""),
+  bio: z.string().optional().default(""),
+  city: z.string(),
+  district: z.string(),
+  playing_areas: z.array(PlayingAreaSchema).optional().default([]),
+  experience_category: z.string(),
+  availability: z.array(z.string()).optional().default([]),
+  match_type_pref: z.string(),
+  privacy: PrivacySchema.optional(),
+  reliability_score: z.number().optional().default(100),
+  onboarding_done: z.boolean().optional(),
+});
+
+export const SinglesRatingSchema = z.object({
+  current_rating: z.number(),
+  highest_rating: z.number(),
+  confirmed_matches: z.number(),
+  wins: z.number(),
+  losses: z.number(),
+  win_percentage: z.number().optional(),
+  current_streak: z.number(),
+  recent_form: z.array(z.string()).optional().default([]),
+  status: z.string(),
+});
+
+export const MeResponseSchema = z.object({
+  user: z.object({
+    id: z.string(),
+    email: z.string(),
+    role: z.string(),
+    status: z.string(),
+    is_adult_verified: z.boolean(),
+  }),
+  profile: PlayerProfileSchema.nullable(),
+  singles_rating: SinglesRatingSchema.nullable(),
+  onboarding_done: z.boolean(),
+});
+
+export const PublicProfileResponseSchema = z.object({
+  profile: PlayerProfileSchema,
+  rating: SinglesRatingSchema,
+  viewer: z.object({
+    is_self: z.boolean(),
+    can_challenge: z.boolean(),
+  }),
+});
+
+export const BlockedListSchema = z.object({
+  blocked: z.array(
+    z.object({
+      user_id: z.string(),
+      display_name: z.string(),
+      slug: z.string(),
+      city: z.string(),
+      blocked_at: z.string(),
+    })
+  ),
+  total: z.number(),
+});
+
+export type PlayingArea = z.infer<typeof PlayingAreaSchema>;
+export type MeResponse = z.infer<typeof MeResponseSchema>;
+export type PublicProfileResponse = z.infer<typeof PublicProfileResponseSchema>;
+export type BlockedListResponse = z.infer<typeof BlockedListSchema>;
+
+export async function getAccessToken(): Promise<string | null> {
+  const store = await cookies();
+  const fromCookie = store.get(ACCESS_COOKIE)?.value;
+  if (fromCookie) return fromCookie;
+
+  // Pick up freshly rotated token injected by proxy.ts during the same request
+  const hdrs = await headers();
+  return hdrs.get("x-rally-access-token") ?? null;
+}
+
+// For Server Actions: returns an active access token, rotating the 14d refresh token if needed.
+export async function getValidActionToken(): Promise<string | null> {
+  const current = await getAccessToken();
+  if (current) return current;
+
+  const store = await cookies();
+  const refreshToken = store.get(REFRESH_COOKIE)?.value;
+  if (!refreshToken) return null;
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/v1/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+    if (!res.ok) {
+      if (res.status === 401) await clearAuthCookies();
+      return null;
+    }
+    const data = (await res.json()) as {
+      tokens?: { access_token: string; refresh_token: string };
+    };
+    if (data.tokens?.access_token && data.tokens?.refresh_token) {
+      await setAuthCookies(data.tokens.access_token, data.tokens.refresh_token);
+      return data.tokens.access_token;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export async function setAuthCookies(accessToken: string, refreshToken: string) {
+  const store = await cookies();
+  const secure = process.env.NODE_ENV === "production";
+
+  store.set(ACCESS_COOKIE, accessToken, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure,
+    path: "/",
+    maxAge: 60 * 15,
+  });
+
+  store.set(REFRESH_COOKIE, refreshToken, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure,
+    path: "/",
+    maxAge: 60 * 60 * 24 * 14,
+  });
+}
+
+export async function clearAuthCookies() {
+  const store = await cookies();
+  store.delete(ACCESS_COOKIE);
+  store.delete(REFRESH_COOKIE);
+}
+
+// Per-request deduplicated current session fetch; always render inside <Suspense>.
+export const getCurrentSession = cache(async (): Promise<MeResponse | null> => {
+  const token = await getAccessToken();
+  if (!token) return null;
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/v1/me`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!res.ok) return null;
+    const raw: unknown = await res.json();
+    const parsed = MeResponseSchema.safeParse(raw);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+});
+
+export async function getBlockedPlayers(): Promise<BlockedListResponse | null> {
+  const token = await getAccessToken();
+  if (!token) return null;
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/v1/me/blocks`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!res.ok) return null;
+    const raw: unknown = await res.json();
+    const parsed = BlockedListSchema.safeParse(raw);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+export type PublicProfileResult =
+  | { state: "available"; data: PublicProfileResponse }
+  | { state: "blocked"; message: string }
+  | { state: "private"; message: string }
+  | { state: "players_only"; message: string }
+  | { state: "not_found"; message: string };
+
+export async function getPublicPlayerProfile(
+  idOrSlug: string
+): Promise<PublicProfileResult> {
+  const token = await getAccessToken();
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}/v1/players/${encodeURIComponent(idOrSlug)}`,
+      {
+        headers: {
+          Accept: "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        cache: "no-store",
+        signal: AbortSignal.timeout(3500),
+      }
+    );
+
+    const raw = (await res.json().catch(() => ({}))) as {
+      error?: string;
+      message?: string;
+    };
+
+    if (res.status === 403) {
+      if (raw.error === "player_blocked") {
+        return { state: "blocked", message: raw.message ?? "Profile unavailable." };
+      }
+      if (raw.error === "players_only") {
+        return {
+          state: "players_only",
+          message: raw.message ?? "Sign in to view this player's profile.",
+        };
+      }
+      return {
+        state: "private",
+        message: raw.message ?? "This player has set their profile to private.",
+      };
+    }
+
+    if (!res.ok) {
+      return { state: "not_found", message: raw.message ?? "Player not found." };
+    }
+
+    const parsed = PublicProfileResponseSchema.safeParse(raw);
+    if (!parsed.success) {
+      return { state: "not_found", message: "Player profile could not be loaded." };
+    }
+    return { state: "available", data: parsed.data };
+  } catch {
+    return { state: "not_found", message: "Backend API is currently unreachable." };
+  }
+}
+
+export async function getPlayingAreas(): Promise<PlayingArea[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("playing-areas");
+  try {
+    const res = await fetch(`${API_BASE_URL}/v1/playing-areas`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!res.ok) return [];
+    const raw: unknown = await res.json();
+    const parsed = z.object({ areas: z.array(PlayingAreaSchema) }).safeParse(raw);
+    return parsed.success ? parsed.data.areas : [];
+  } catch {
+    return [];
+  }
+}
+
