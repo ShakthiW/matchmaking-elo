@@ -67,10 +67,13 @@ export const MatchDetailSchema = z.object({
   match: z.object({
     id: z.string(),
     session_id: z.string().nullable().optional(),
+    tournament_id: z.string().nullable().optional(),
     sport_id: z.string(),
     format_id: z.string(),
     match_type: z.string(),
     scoring_profile_id: z.string(),
+    mixer_mode: z.string().nullable().optional(),
+    round_number: z.number().nullable().optional(),
     scoring_profile_snapshot: ScoringProfileSnapSchema.nullable().optional(),
     venue_snapshot: z
       .object({

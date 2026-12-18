@@ -61,12 +61,14 @@ export const MeResponseSchema = z.object({
   }),
   profile: PlayerProfileSchema.nullable(),
   singles_rating: SinglesRatingSchema.nullable(),
+  doubles_rating: SinglesRatingSchema.nullable().optional(),
   onboarding_done: z.boolean(),
 });
 
 export const PublicProfileResponseSchema = z.object({
   profile: PlayerProfileSchema,
   rating: SinglesRatingSchema,
+  doubles_rating: SinglesRatingSchema.optional(),
   viewer: z.object({
     is_self: z.boolean(),
     can_challenge: z.boolean(),

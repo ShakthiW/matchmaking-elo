@@ -105,6 +105,9 @@ async function SessionDetailView({
             <span className="rounded-full bg-white/12 border border-white/20 px-2.5 py-0.5 text-[11px] font-bold capitalize text-hero-fg">
               {session.match_type}
             </span>
+            <span className="rounded-full bg-white/12 border border-white/20 px-2.5 py-0.5 text-[11px] font-extrabold text-volt">
+              {session.format_id === "badminton_doubles" ? "Doubles 2v2" : "Singles 1v1"}
+            </span>
             {session.recurrence_rule && session.recurrence_rule !== "none" ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-0.5 text-[11px] font-bold text-volt capitalize">
                 <Repeat className="h-3 w-3" aria-hidden="true" />
@@ -345,53 +348,89 @@ async function SessionDetailView({
         </section>
       </div>
 
-      {/* 1-Tap Elo-Balanced Session Matchups (Project Rally Advantage over PollSmash) */}
-      <section className="rounded-2xl border border-border bg-surface p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold flex items-center gap-2">
-              <Swords className="h-4 w-4 text-court" aria-hidden="true" />
-              <span>Elo-Balanced Court Matchups ({detail.matches.length})</span>
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Auto-pairs confirmed attendees by closest Elo while avoiding repeat games,
-              ready for instant BWF 3×15 / 3×21 score recording.
-            </p>
-          </div>
-          {viewer.is_organizer && !isCancelled ? (
-            <GenerateMatchesButton
-              sessionId={session.id}
-              disabled={confirmed.length < 2}
-            />
-          ) : null}
+      {/* Club Mixer & Elo-Balanced Session Matchups */}
+      <section className="rally-card rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 className="text-sm font-bold flex items-center gap-2">
+            <Swords className="h-4 w-4 text-court" aria-hidden="true" />
+            <span>Club Mixer &amp; Court Matchups ({detail.matches.length})</span>
+          </h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Generate Elo-balanced Singles or Doubles (Balanced, Americano Rotating Partners,
+            or King of the Court) with fair bench rotation and instant BWF score recording.
+          </p>
         </div>
+
+        {canManage && !isCancelled ? (
+          <GenerateMatchesButton
+            sessionId={session.id}
+            confirmedCount={confirmed.length}
+            defaultFormatId={session.format_id}
+            nextRound={
+              detail.matches.reduce(
+                (max, m) => Math.max(max, m.round_number || 0),
+                0
+              ) + 1
+            }
+          />
+        ) : null}
 
         {detail.matches.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            {confirmed.length < 2
-              ? "Confirm at least 2 players to unlock 1-tap Elo-balanced court pairings."
-              : "No matchups generated yet. Host can generate balanced singles courts in 1 tap."}
+            {confirmed.length < (session.format_id === "badminton_doubles" ? 4 : 2)
+              ? `Confirm at least ${session.format_id === "badminton_doubles" ? 4 : 2} players to unlock 1-tap Club Mixer court generation.`
+              : "No matchups generated yet. Host or squad co-organizers can generate Round 1 courts in 1 tap."}
           </p>
         ) : (
           <div className="grid gap-2.5 sm:grid-cols-2">
-            {detail.matches.map((m) => (
-              <Link
-                key={m.id}
-                href={`/matches/${m.id}`}
-                className="rounded-xl border border-border bg-surface-muted/40 p-3.5 hover:border-court/50 transition-colors flex items-center justify-between gap-2 text-xs"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold truncate">
-                    {m.player_a_name} ({m.player_a_elo}) vs {m.player_b_name} (
-                    {m.player_b_elo})
-                  </p>
-                  <p className="text-muted-foreground capitalize mt-0.5">
+            {detail.matches.map((m) => {
+              const isDoublesMatch = m.format_id === "badminton_doubles";
+              const modeLabel =
+                m.mixer_mode === "americano"
+                  ? "Americano"
+                  : m.mixer_mode === "king_of_court"
+                    ? "King of Court"
+                    : "Balanced";
+              return (
+                <Link
+                  key={m.id}
+                  href={`/matches/${m.id}`}
+                  className="min-w-0 rounded-xl border border-border bg-surface-muted/40 p-3.5 hover:border-court/50 transition-colors flex flex-col justify-between gap-2 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold uppercase">
+                      <span className="rounded-full bg-court-soft text-court-strong px-2 py-0.5">
+                        Round {m.round_number || 1}
+                      </span>
+                      <span className="rounded-full bg-surface border border-border px-2 py-0.5 text-muted-foreground">
+                        {isDoublesMatch ? `2v2 · ${modeLabel}` : "1v1 Singles"}
+                      </span>
+                    </div>
+                    <span className="shrink-0 font-extrabold text-court-strong">Open →</span>
+                  </div>
+                  <div className="min-w-0 space-y-0.5 leading-snug">
+                    <p className="font-bold break-words">
+                      {m.player_a_name}{" "}
+                      <span className="font-normal text-muted-foreground tabular-nums">
+                        ({m.player_a_elo})
+                      </span>
+                    </p>
+                    <p className="font-bold break-words">
+                      <span className="text-[10px] font-extrabold uppercase text-court-strong mr-1">
+                        vs
+                      </span>
+                      {m.player_b_name}{" "}
+                      <span className="font-normal text-muted-foreground tabular-nums">
+                        ({m.player_b_elo})
+                      </span>
+                    </p>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground capitalize">
                     {m.status.replaceAll("_", " ")} · {m.match_type}
                   </p>
-                </div>
-                <span className="shrink-0 font-semibold text-court">Open →</span>
-              </Link>
-            ))}
+                </Link>
+              );
+            })}
           </div>
         )}
       </section>

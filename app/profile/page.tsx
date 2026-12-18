@@ -43,11 +43,19 @@ function formatDate(iso: string) {
   }).format(new Date(iso));
 }
 
-async function ProfileContent() {
-  const [session, blockedData] = await Promise.all([
+async function ProfileContent({
+  searchParamsPromise,
+}: {
+  searchParamsPromise: Promise<{ format?: string }>;
+}) {
+  const [sp, session, blockedData] = await Promise.all([
+    searchParamsPromise,
     getCurrentSession(),
     getBlockedPlayers(),
   ]);
+  const activeFormat =
+    sp.format === "badminton_doubles" ? "badminton_doubles" : "badminton_singles";
+  const isDoublesView = activeFormat === "badminton_doubles";
 
   if (!session) {
     return (
@@ -120,13 +128,16 @@ async function ProfileContent() {
     );
   }
 
-  const { profile, singles_rating: rating, user } = session;
-  const history = await getPlayerHistory(profile.user_id);
+  const { profile, singles_rating: rating, doubles_rating: doublesRating, user } = session;
+  const history = await getPlayerHistory(profile.user_id, activeFormat);
   const currentElo = rating?.current_rating ?? 1200;
+  const doublesElo = doublesRating?.current_rating ?? 1200;
+  const activeRating = isDoublesView ? doublesRating : rating;
+  const activeElo = isDoublesView ? doublesElo : currentElo;
 
   const winPct =
-    rating && rating.confirmed_matches > 0
-      ? ((rating.wins / rating.confirmed_matches) * 100).toFixed(1)
+    activeRating && activeRating.confirmed_matches > 0
+      ? ((activeRating.wins / activeRating.confirmed_matches) * 100).toFixed(1)
       : "0.0";
   const isAdmin = user.role === "admin" || user.role === "moderator";
 
@@ -195,48 +206,86 @@ async function ProfileContent() {
         </div>
       </div>
 
-      {/* Statistics Strip */}
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rally-card rounded-2xl p-4">
-          <p className="text-xs font-semibold text-muted-foreground">Singles Elo</p>
-          <p className="mt-1 text-2xl font-black tabular-nums">
-            {currentElo.toLocaleString()}
-          </p>
-          <p className="text-[11px] text-muted-foreground tabular-nums">
-            Peak {rating?.highest_rating.toLocaleString() ?? "1,200"}
-          </p>
+      {/* Dual-Elo Format Toggle + Statistics Strip */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <nav
+            aria-label="Rating format view"
+            className="inline-flex rounded-xl border border-border bg-surface p-1 gap-1 text-xs font-extrabold"
+          >
+            <Link
+              href="/profile?format=badminton_singles"
+              aria-current={!isDoublesView ? "page" : undefined}
+              className={`rounded-lg px-3.5 py-1.5 transition-colors ${
+                !isDoublesView
+                  ? "bg-court text-court-fg"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Singles ({currentElo})
+            </Link>
+            <Link
+              href="/profile?format=badminton_doubles"
+              aria-current={isDoublesView ? "page" : undefined}
+              className={`rounded-lg px-3.5 py-1.5 transition-colors ${
+                isDoublesView
+                  ? "bg-court text-court-fg"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Doubles ({doublesElo})
+            </Link>
+          </nav>
+          <span className="text-[11px] font-semibold text-muted-foreground capitalize">
+            {isDoublesView ? "Doubles 2v2" : "Singles 1v1"} ·{" "}
+            {activeRating?.status ?? "provisional"}
+          </span>
         </div>
-        <div className="rally-card rounded-2xl p-4">
-          <p className="text-xs font-semibold text-muted-foreground">Record (W–L)</p>
-          <p className="mt-1 text-2xl font-black tabular-nums">
-            {rating?.wins ?? 0}–{rating?.losses ?? 0}
-          </p>
-          <p className="text-[11px] text-muted-foreground tabular-nums">
-            {winPct}% win rate
-          </p>
-        </div>
-        <div className="rally-card rounded-2xl p-4">
-          <p className="text-xs font-semibold text-muted-foreground">National Rank</p>
-          <p className="mt-1 text-2xl font-black tabular-nums text-trophy">
-            {history?.ranks.national_rank ? `#${history.ranks.national_rank}` : "—"}
-          </p>
-          <p className="text-[11px] text-muted-foreground tabular-nums">
-            {rating?.confirmed_matches ?? 0} ranked{" "}
-            {(rating?.confirmed_matches ?? 0) === 1 ? "match" : "matches"}
-          </p>
-        </div>
-        <div className="rally-card rounded-2xl p-4">
-          <p className="text-xs font-semibold text-muted-foreground">Reliability</p>
-          <p className="mt-1 text-2xl font-black tabular-nums text-court-strong">
-            {profile.reliability_score}%
-          </p>
-          <p className="text-[11px] text-muted-foreground">Session show-up rate</p>
-        </div>
-      </section>
+
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rally-card rounded-2xl p-4">
+            <p className="text-xs font-semibold text-muted-foreground">
+              {isDoublesView ? "Doubles Elo" : "Singles Elo"}
+            </p>
+            <p className="mt-1 text-2xl font-black tabular-nums">
+              {activeElo.toLocaleString()}
+            </p>
+            <p className="text-[11px] text-muted-foreground tabular-nums">
+              Peak {activeRating?.highest_rating.toLocaleString() ?? "1,200"}
+            </p>
+          </div>
+          <div className="rally-card rounded-2xl p-4">
+            <p className="text-xs font-semibold text-muted-foreground">Record (W–L)</p>
+            <p className="mt-1 text-2xl font-black tabular-nums">
+              {activeRating?.wins ?? 0}–{activeRating?.losses ?? 0}
+            </p>
+            <p className="text-[11px] text-muted-foreground tabular-nums">
+              {winPct}% win rate
+            </p>
+          </div>
+          <div className="rally-card rounded-2xl p-4">
+            <p className="text-xs font-semibold text-muted-foreground">National Rank</p>
+            <p className="mt-1 text-2xl font-black tabular-nums text-trophy">
+              {history?.ranks.national_rank ? `#${history.ranks.national_rank}` : "—"}
+            </p>
+            <p className="text-[11px] text-muted-foreground tabular-nums">
+              {activeRating?.confirmed_matches ?? 0} ranked{" "}
+              {(activeRating?.confirmed_matches ?? 0) === 1 ? "match" : "matches"}
+            </p>
+          </div>
+          <div className="rally-card rounded-2xl p-4">
+            <p className="text-xs font-semibold text-muted-foreground">Reliability</p>
+            <p className="mt-1 text-2xl font-black tabular-nums text-court-strong">
+              {profile.reliability_score}%
+            </p>
+            <p className="text-[11px] text-muted-foreground">Session show-up rate</p>
+          </div>
+        </section>
+      </div>
 
       {/* Live SVG Rating Progression Chart */}
       <RatingChart
-        currentRating={currentElo}
+        currentRating={activeElo}
         points={history?.rating_progression ?? []}
       />
 
@@ -311,9 +360,11 @@ async function ProfileContent() {
                       </span>
                       <div className="min-w-0">
                         <p className="text-xs font-bold truncate">
-                          vs {m.opponent_name}
+                          {m.format_id === "badminton_doubles" ? "[2v2] " : ""}vs{" "}
+                          {m.opponent_name}
                         </p>
-                        <p className="text-[11px] text-muted-foreground tabular-nums">
+                        <p className="text-[11px] text-muted-foreground tabular-nums truncate">
+                          {m.partner_name ? `w/ ${m.partner_name} · ` : ""}
                           {m.score_line} · {formatDate(m.played_at)}
                         </p>
                       </div>
@@ -388,10 +439,14 @@ async function ProfileContent() {
   );
 }
 
-export default function ProfilePage() {
+export default function ProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ format?: string }>;
+}) {
   return (
     <Suspense fallback={<ProfileSkeleton />}>
-      <ProfileContent />
+      <ProfileContent searchParamsPromise={searchParams} />
     </Suspense>
   );
 }

@@ -140,6 +140,7 @@ export async function createSessionAction(
   const description = String(formData.get("description") ?? "").trim();
   const groupId = String(formData.get("group_id") ?? "").trim();
   const recurrenceRule = String(formData.get("recurrence_rule") ?? "none").trim();
+  const formatId = String(formData.get("format_id") ?? "badminton_singles").trim();
   const matchType = String(formData.get("match_type") ?? "ranked");
   const scoringProfileId = String(
     formData.get("scoring_profile_id") ?? "badminton_3x15_bwf_2027"
@@ -171,6 +172,7 @@ export async function createSessionAction(
         description,
         group_id: groupId || null,
         recurrence_rule: recurrenceRule,
+        format_id: formatId,
         match_type: matchType,
         scoring_profile_id: scoringProfileId,
         playing_area: playingArea,

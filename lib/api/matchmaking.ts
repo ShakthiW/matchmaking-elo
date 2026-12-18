@@ -74,8 +74,11 @@ export const ChallengeViewSchema = z.object({
 
 export const MatchSummarySchema = z.object({
   id: z.string(),
+  format_id: z.string().optional().default("badminton_singles"),
   match_type: z.string(),
   scoring_profile_id: z.string(),
+  mixer_mode: z.string().nullable().optional(),
+  round_number: z.number().nullable().optional(),
   scheduled_at: z.string(),
   status: z.string(),
   venue_snapshot: z
@@ -85,6 +88,7 @@ export const MatchSummarySchema = z.object({
       booking_note: z.string().optional(),
     })
     .optional(),
+  partner_name: z.string().optional().default(""),
   opponent_id: z.string(),
   opponent_name: z.string(),
   opponent_slug: z.string(),
@@ -98,6 +102,7 @@ export const SessionListItemSchema = z.object({
   organizer_slug: z.string(),
   title: z.string(),
   description: z.string().optional().default(""),
+  format_id: z.string().optional().default("badminton_singles"),
   match_type: z.string(),
   scoring_profile_id: z.string(),
   playing_area: z.string(),
@@ -140,6 +145,7 @@ export const SessionDetailSchema = z.object({
     recurrence_rule: z.string().optional().default("none"),
     title: z.string(),
     description: z.string().optional().default(""),
+    format_id: z.string().optional().default("badminton_singles"),
     match_type: z.string(),
     scoring_profile_id: z.string(),
     playing_area: z.string(),
@@ -178,7 +184,10 @@ export const SessionDetailSchema = z.object({
       z.object({
         id: z.string(),
         status: z.string(),
+        format_id: z.string().optional().default("badminton_singles"),
         match_type: z.string(),
+        mixer_mode: z.string().optional().default("balanced"),
+        round_number: z.number().optional().default(1),
         player_a_name: z.string(),
         player_a_elo: z.number(),
         player_b_name: z.string(),

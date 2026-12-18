@@ -180,43 +180,148 @@ export function SessionRSVPControls({
   );
 }
 
+type MixerMode = "balanced" | "americano" | "king_of_court";
+
+const MIXER_MODES: Array<{ id: MixerMode; label: string; hint: string }> = [
+  {
+    id: "balanced",
+    label: "Elo Balanced",
+    hint: "Pairs #1+#4 vs #2+#3 for tightest team average Elo.",
+  },
+  {
+    id: "americano",
+    label: "Americano Rotate",
+    hint: "Rotates partners every round with zero repeat partners.",
+  },
+  {
+    id: "king_of_court",
+    label: "King of Court",
+    hint: "Groups session winners up onto top courts each round.",
+  },
+];
+
 export function GenerateMatchesButton({
   sessionId,
-  disabled,
+  confirmedCount,
+  defaultFormatId = "badminton_singles",
+  nextRound = 1,
 }: {
   sessionId: string;
-  disabled: boolean;
+  confirmedCount: number;
+  defaultFormatId?: string;
+  nextRound?: number;
 }) {
+  const [formatId, setFormatId] = useState<"badminton_singles" | "badminton_doubles">(
+    defaultFormatId === "badminton_doubles" ? "badminton_doubles" : "badminton_singles"
+  );
+  const [mode, setMode] = useState<MixerMode>(
+    defaultFormatId === "badminton_doubles" ? "americano" : "balanced"
+  );
   const [pending, startTransition] = useTransition();
-  const [feedback, setFeedback] = useState<{ error?: string; success?: string }>({});
+  const [feedback, setFeedback] = useState<{
+    error?: string;
+    success?: string;
+    benchNames?: string[];
+  }>({});
+
+  const isDoubles = formatId === "badminton_doubles";
+  const minRequired = isDoubles ? 4 : 2;
+  const disabled = confirmedCount < minRequired;
+  const activeMode = MIXER_MODES.find((m) => m.id === mode) ?? MIXER_MODES[0];
 
   function run() {
     startTransition(async () => {
-      const res = await generateSessionMatchesAction(sessionId);
+      const res = await generateSessionMatchesAction(sessionId, {
+        mode: isDoubles ? mode : "balanced",
+        formatId,
+      });
       setFeedback(res);
       if (res.error) {
         emitToast({ title: "Pairing failed", description: res.error, tone: "error" });
       } else if (res.success) {
-        emitToast({ title: "Courts paired by Elo!", description: res.success, tone: "celebrate" });
+        emitToast({
+          title: isDoubles ? "Doubles Mixer Round Ready!" : "Courts paired by Elo!",
+          description: res.success,
+          tone: "celebrate",
+        });
       }
     });
   }
 
   return (
-    <div className="space-y-2">
-      <button
-        type="button"
-        disabled={pending || disabled}
-        onClick={run}
-        className="btn-tactile-court inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold disabled:opacity-50 cursor-pointer"
-      >
-        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>
-          {pending ? "Pairing players..." : "Generate Elo-Balanced Matchups"}
-        </span>
-      </button>
+    <div className="rounded-2xl border border-court/25 bg-surface-muted/40 p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex rounded-xl border border-border bg-surface p-0.5 text-xs font-bold">
+          <button
+            type="button"
+            onClick={() => setFormatId("badminton_doubles")}
+            className={`rounded-lg px-3 py-1.5 transition-colors cursor-pointer ${
+              isDoubles
+                ? "bg-court text-court-fg"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Doubles (2v2)
+          </button>
+          <button
+            type="button"
+            onClick={() => setFormatId("badminton_singles")}
+            className={`rounded-lg px-3 py-1.5 transition-colors cursor-pointer ${
+              !isDoubles
+                ? "bg-court text-court-fg"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Singles (1v1)
+          </button>
+        </div>
+
+        <button
+          type="button"
+          disabled={pending || disabled}
+          onClick={run}
+          className="btn-tactile-court inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold disabled:opacity-50 cursor-pointer"
+        >
+          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>
+            {pending
+              ? "Building courts..."
+              : `Generate Round ${nextRound} ${isDoubles ? "Doubles" : "Singles"}`}
+          </span>
+        </button>
+      </div>
+
+      {isDoubles ? (
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap gap-1.5">
+            {MIXER_MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setMode(m.id)}
+                className={`rounded-full px-3 py-1 text-[11px] font-bold border transition-colors cursor-pointer ${
+                  mode === m.id
+                    ? "border-court bg-court-soft text-court-strong"
+                    : "border-border bg-surface text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-[11px] text-muted-foreground">{activeMode.hint}</p>
+        </div>
+      ) : null}
+
+      {disabled ? (
+        <p className="text-[11px] text-muted-foreground">
+          Need at least {minRequired} confirmed players ({confirmedCount} confirmed so far) to generate{" "}
+          {isDoubles ? "2v2 Doubles" : "1v1 Singles"} courts.
+        </p>
+      ) : null}
+
       {feedback.error ? (
-        <p className="text-xs text-smash">{feedback.error}</p>
+        <p className="text-xs font-semibold text-smash">{feedback.error}</p>
       ) : null}
       {feedback.success ? (
         <p className="text-xs font-semibold text-court-strong">{feedback.success}</p>

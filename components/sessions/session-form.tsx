@@ -33,6 +33,9 @@ export function SessionForm({
     createSessionAction,
     initialState
   );
+  const [formatId, setFormatId] = useState<"badminton_singles" | "badminton_doubles">(
+    "badminton_singles"
+  );
   const [maxPlayers, setMaxPlayers] = useState(8);
   const [courtFee, setCourtFee] = useState(2400);
   const [shuttleFee, setShuttleFee] = useState(1600);
@@ -183,6 +186,45 @@ export function SessionForm({
         </div>
       </div>
 
+      {/* Format Selector: Singles (1v1) vs Doubles (2v2 Club Mixer) */}
+      <div className="space-y-1.5">
+        <span className="block text-xs font-medium">Match format</span>
+        <input type="hidden" name="format_id" value={formatId} />
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => setFormatId("badminton_singles")}
+            className={`rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+              formatId === "badminton_singles"
+                ? "border-court bg-court-soft text-court-strong"
+                : "border-border bg-background text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <p className="text-xs font-extrabold">Singles (1v1)</p>
+            <p className="text-[11px] opacity-80 mt-0.5">
+              Elo-balanced 1v1 ladder courts
+            </p>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFormatId("badminton_doubles");
+              if (maxPlayers < 4) setMaxPlayers(8);
+            }}
+            className={`rounded-xl border px-3.5 py-2.5 text-left transition-colors cursor-pointer ${
+              formatId === "badminton_doubles"
+                ? "border-court bg-court-soft text-court-strong"
+                : "border-border bg-background text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <p className="text-xs font-extrabold">Doubles (2v2 Mixer)</p>
+            <p className="text-[11px] opacity-80 mt-0.5">
+              Balanced, Americano &amp; King of Court
+            </p>
+          </button>
+        </div>
+      </div>
+
       {/* Capacity, Ranked/Casual, and Elo Gating */}
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-1.5">
@@ -197,7 +239,7 @@ export function SessionForm({
             id="sess-max"
             name="max_players"
             type="number"
-            min={2}
+            min={formatId === "badminton_doubles" ? 4 : 2}
             max={32}
             value={maxPlayers}
             onChange={(e) => setMaxPlayers(Number(e.target.value) || 2)}

@@ -24,6 +24,7 @@ export const LeaderboardEntrySchema = z.object({
 });
 
 export const LeaderboardResponseSchema = z.object({
+  format: z.string().optional().default("badminton_singles"),
   scope: z.string(),
   pool: z.string(),
   city: z.string(),
@@ -47,9 +48,11 @@ export const RatingPointSchema = z.object({
 
 export const MatchHistoryItemSchema = z.object({
   match_id: z.string(),
+  format_id: z.string().optional().default("badminton_singles"),
   match_type: z.string(),
   status: z.string(),
   played_at: z.string(),
+  partner_name: z.string().optional().default(""),
   opponent_name: z.string(),
   opponent_slug: z.string(),
   result: z.string(),
@@ -60,6 +63,7 @@ export const MatchHistoryItemSchema = z.object({
 });
 
 export const PlayerHistoryResponseSchema = z.object({
+  format: z.string().optional().default("badminton_singles"),
   rating_progression: z.array(RatingPointSchema),
   recent_matches: z.array(MatchHistoryItemSchema),
   ranks: z.object({
@@ -73,6 +77,15 @@ export const PlayerHistoryResponseSchema = z.object({
   }),
 });
 
+const RatingSnapSchema = z.object({
+  current_rating: z.number(),
+  highest_rating: z.number(),
+  confirmed_matches: z.number(),
+  wins: z.number(),
+  losses: z.number(),
+  status: z.string(),
+});
+
 export const HomeDashboardSchema = z.object({
   onboarding_done: z.boolean(),
   profile: z
@@ -82,26 +95,22 @@ export const HomeDashboardSchema = z.object({
       reliability_score: z.number().optional().default(100),
     })
     .optional(),
-  rating: z
-    .object({
-      current_rating: z.number(),
-      highest_rating: z.number(),
-      confirmed_matches: z.number(),
-      wins: z.number(),
-      losses: z.number(),
-      status: z.string(),
-    })
-    .optional(),
+  rating: RatingSnapSchema.optional(),
+  doubles_rating: RatingSnapSchema.optional(),
   lifetime_delta: z.number().optional().default(0),
   city_rank: z.number().nullable().optional(),
   national_rank: z.number().nullable().optional(),
+  doubles_city_rank: z.number().nullable().optional(),
+  doubles_national_rank: z.number().nullable().optional(),
   next_match: z
     .object({
       id: z.string(),
+      format_id: z.string().optional().default("badminton_singles"),
       match_type: z.string(),
       status: z.string(),
       scheduled_at: z.string(),
       venue_snapshot: z.object({ venue_name: z.string().optional() }).optional(),
+      partner_name: z.string().optional().default(""),
       opponent_name: z.string(),
       opponent_elo: z.number(),
     })
@@ -199,12 +208,14 @@ async function authFetch<T>(path: string, schema: z.ZodType<T>): Promise<T | nul
 }
 
 export async function getLeaderboard(opts: {
+  format?: string;
   scope?: string;
   pool?: string;
   city?: string;
   district?: string;
 } = {}): Promise<LeaderboardResponse | null> {
   const qs = new URLSearchParams();
+  if (opts.format) qs.set("format", opts.format);
   if (opts.scope) qs.set("scope", opts.scope);
   if (opts.pool) qs.set("pool", opts.pool);
   if (opts.city) qs.set("city", opts.city);
@@ -214,10 +225,12 @@ export async function getLeaderboard(opts: {
 }
 
 export async function getPlayerHistory(
-  idOrSlug: string
+  idOrSlug: string,
+  format?: string
 ): Promise<PlayerHistoryResponse | null> {
+  const qs = format ? `?format=${encodeURIComponent(format)}` : "";
   return authFetch(
-    `/v1/players/${encodeURIComponent(idOrSlug)}/history`,
+    `/v1/players/${encodeURIComponent(idOrSlug)}/history${qs}`,
     PlayerHistoryResponseSchema
   );
 }

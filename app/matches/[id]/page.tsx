@@ -98,8 +98,40 @@ async function MatchDetailContent({
 
   const { match, participants, games, rating_transactions: txs, dispute, viewer } =
     detail;
-  const sideA = participants.find((p) => p.side === "A");
-  const sideB = participants.find((p) => p.side === "B");
+  const sideAPlayers = participants.filter((p) => p.side === "A");
+  const sideBPlayers = participants.filter((p) => p.side === "B");
+  const isDoubles =
+    match.format_id === "badminton_doubles" ||
+    sideAPlayers.length > 1 ||
+    sideBPlayers.length > 1;
+  const sideALabel =
+    sideAPlayers.length > 0
+      ? sideAPlayers.map((p) => p.display_name).join(" & ")
+      : "Side A";
+  const sideBLabel =
+    sideBPlayers.length > 0
+      ? sideBPlayers.map((p) => p.display_name).join(" & ")
+      : "Side B";
+  const sideAShort =
+    sideAPlayers.length > 0
+      ? sideAPlayers.map((p) => p.display_name.split(" ")[0]).join(" & ")
+      : "Side A";
+  const sideBShort =
+    sideBPlayers.length > 0
+      ? sideBPlayers.map((p) => p.display_name.split(" ")[0]).join(" & ")
+      : "Side B";
+  const avgEloA =
+    sideAPlayers.length > 0
+      ? Math.round(
+          sideAPlayers.reduce((sum, p) => sum + p.current_rating, 0) / sideAPlayers.length
+        )
+      : 1200;
+  const avgEloB =
+    sideBPlayers.length > 0
+      ? Math.round(
+          sideBPlayers.reduce((sum, p) => sum + p.current_rating, 0) / sideBPlayers.length
+        )
+      : 1200;
   const badge = statusMeta(match.status, match.match_type);
 
   const profileSnap = match.scoring_profile_snapshot;
@@ -119,17 +151,19 @@ async function MatchDetailContent({
   const isFinalized =
     match.status === "confirmed" || match.status === "rating_processed";
   const isRanked = match.match_type === "ranked";
+  const sideAProv = sideAPlayers.some((p) => p.rating_status === "provisional");
+  const sideBProv = sideBPlayers.some((p) => p.rating_status === "provisional");
   const estK =
-    sideA && sideB
-      ? sideA.rating_status === "provisional" && sideB.rating_status === "provisional"
+    sideAPlayers.length > 0 && sideBPlayers.length > 0
+      ? sideAProv && sideBProv
         ? 40
-        : sideA.rating_status === "provisional" || sideB.rating_status === "provisional"
+        : sideAProv || sideBProv
           ? 32
           : 24
       : 32;
   const stakes =
-    !isFinalized && isRanked && sideA && sideB
-      ? estimateZeroSumStakes(sideA.current_rating, sideB.current_rating, estK)
+    !isFinalized && isRanked && sideAPlayers.length > 0 && sideBPlayers.length > 0
+      ? estimateZeroSumStakes(avgEloA, avgEloB, estK)
       : null;
 
   const tierUpPlayer = txs.find(
@@ -147,17 +181,26 @@ async function MatchDetailContent({
       }
     : null;
 
-  const winnerParticipant =
-    match.winner_side === "A" ? sideA : match.winner_side === "B" ? sideB : undefined;
-  const loserParticipant =
-    match.winner_side === "A" ? sideB : match.winner_side === "B" ? sideA : undefined;
+  const winnerPlayers =
+    match.winner_side === "A"
+      ? sideAPlayers
+      : match.winner_side === "B"
+        ? sideBPlayers
+        : [];
+  const winnerLabel =
+    match.winner_side === "A" ? sideALabel : match.winner_side === "B" ? sideBLabel : "";
+  const loserLabel =
+    match.winner_side === "A" ? sideBLabel : match.winner_side === "B" ? sideALabel : "";
   const scoreLine = games.map((g) => `${g.score_a}-${g.score_b}`).join(", ");
-  const winnerTx = winnerParticipant ? txByPlayer.get(winnerParticipant.user_id) : undefined;
-  const shareSummary = isFinalized && winnerParticipant && loserParticipant
-    ? `🏸 Fiero · ${isRanked ? "Ranked" : "Casual"} ${profileName}\n👑 ${winnerParticipant.display_name} def. ${loserParticipant.display_name} (${scoreLine})${
-        winnerTx ? `\n⚡ Elo: +${winnerTx.rating_delta} → ${winnerTx.rating_after} Elo` : ""
-      }\n📍 ${match.venue_snapshot?.venue_name ?? "Colombo"}`
-    : "";
+  const winnerTx = winnerPlayers[0] ? txByPlayer.get(winnerPlayers[0].user_id) : undefined;
+  const shareSummary =
+    isFinalized && winnerLabel && loserLabel
+      ? `🏸 Fiero · ${isRanked ? "Ranked" : "Casual"} ${isDoubles ? "Doubles" : "Singles"} · ${profileName}\n👑 ${winnerLabel} def. ${loserLabel} (${scoreLine})${
+          winnerTx
+            ? `\n⚡ ${isDoubles ? "Doubles Elo" : "Elo"}: +${winnerTx.rating_delta} each`
+            : ""
+        }\n📍 ${match.venue_snapshot?.venue_name ?? "Colombo"}`
+      : "";
 
   return (
     <div className="space-y-6">
@@ -170,7 +213,14 @@ async function MatchDetailContent({
           <span>Back to Matches</span>
         </Link>
 
-        {match.session_id ? (
+        {match.tournament_id ? (
+          <Link
+            href={`/tournaments/${match.tournament_id}`}
+            className="text-xs font-extrabold text-trophy hover:underline"
+          >
+            View Tournament Bracket →
+          </Link>
+        ) : match.session_id ? (
           <Link
             href={`/sessions/${match.session_id}`}
             className="text-xs font-extrabold text-court-strong hover:underline"
@@ -197,24 +247,25 @@ async function MatchDetailContent({
           </span>
 
           <span className="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-hero-fg">
-            {match.match_type} Singles
+            {match.match_type} {isDoubles ? "Doubles 2v2" : "Singles"}
+            {match.round_number ? ` · Round ${match.round_number}` : ""}
           </span>
         </div>
 
-        {/* Player A vs Player B Head-to-Head */}
+        {/* Side A vs Side B Head-to-Head (1v1 or 2v2 Doubles) */}
         <div className="grid grid-cols-11 items-center gap-3">
           {[
-            { p: sideA, side: "A" },
-            { p: sideB, side: "B" },
-          ].map(({ p, side }, idx) => {
+            { players: sideAPlayers, avgElo: avgEloA, side: "A" },
+            { players: sideBPlayers, avgElo: avgEloB, side: "B" },
+          ].map(({ players, avgElo, side }, idx) => {
             const isConfirmed =
               match.status === "confirmed" || match.status === "rating_processed";
             const isWinner = isConfirmed && match.winner_side === side;
-            const tx = p ? txByPlayer.get(p.user_id) : undefined;
+            const sideDelta = players[0] ? txByPlayer.get(players[0].user_id)?.rating_delta : undefined;
             return (
               <div
                 key={side}
-                className={`${idx === 0 ? "col-span-5" : "col-span-5 col-start-7"} rounded-2xl border p-4 text-center space-y-1.5 ${
+                className={`${idx === 0 ? "col-span-5" : "col-span-5 col-start-7"} rounded-2xl border p-4 text-center space-y-2 ${
                   isWinner
                     ? "border-volt/60 bg-white/12"
                     : "border-white/15 bg-white/6"
@@ -226,24 +277,40 @@ async function MatchDetailContent({
                     aria-label="Match winner"
                   />
                 ) : null}
-                <Link
-                  href={`/players/${p?.slug || p?.user_id || ""}`}
-                  className="block text-sm sm:text-base font-extrabold text-hero-fg hover:text-volt truncate"
-                >
-                  {p?.display_name ?? `Player ${side}`}
-                </Link>
-                <p className="text-xs text-hero-muted tabular-nums">
-                  {tx ? `${tx.rating_before} → ${tx.rating_after}` : `${p?.current_rating ?? 1200} Elo`}
-                </p>
-                {tx ? (
+                <div className="space-y-1">
+                  {players.map((p) => {
+                    const tx = txByPlayer.get(p.user_id);
+                    return (
+                      <div key={p.user_id}>
+                        <Link
+                          href={`/players/${p.slug || p.user_id}`}
+                          className="block text-sm sm:text-base font-extrabold text-hero-fg hover:text-volt truncate"
+                        >
+                          {p.display_name}
+                        </Link>
+                        <p className="text-[11px] text-hero-muted tabular-nums">
+                          {tx
+                            ? `${tx.rating_before} → ${tx.rating_after}`
+                            : `${p.current_rating} Elo`}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+                {isDoubles ? (
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-hero-muted tabular-nums">
+                    Team Avg {avgElo} Elo
+                  </p>
+                ) : null}
+                {sideDelta !== undefined ? (
                   <span
                     className={`inline-block rounded-lg px-2 py-0.5 text-[11px] font-extrabold tabular-nums ${
-                      tx.rating_delta >= 0
+                      sideDelta >= 0
                         ? "bg-volt text-volt-fg"
                         : "bg-smash text-smash-fg"
                     }`}
                   >
-                    {tx.rating_delta >= 0 ? `+${tx.rating_delta}` : tx.rating_delta} Elo
+                    {sideDelta >= 0 ? `+${sideDelta}` : sideDelta} Elo{isDoubles ? " each" : ""}
                   </span>
                 ) : null}
               </div>
@@ -272,15 +339,17 @@ async function MatchDetailContent({
           </p>
         </div>
 
-        {stakes && sideA && sideB ? (
+        {stakes ? (
           <div className="rounded-xl border border-volt/30 bg-white/8 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-extrabold text-volt flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>Ranked Elo Stakes (K={estK})</span>
+              <span>
+                Ranked {isDoubles ? "Doubles " : ""}Elo Stakes (K={estK})
+              </span>
             </span>
             <span className="text-hero-fg tabular-nums">
-              {sideA.display_name.split(" ")[0]} win: <strong>+{stakes.winDeltaA}</strong> ·{" "}
-              {sideB.display_name.split(" ")[0]} win: <strong>+{stakes.winDeltaB}</strong>
+              {sideAShort} win: <strong>+{stakes.winDeltaA}{isDoubles ? " each" : ""}</strong> ·{" "}
+              {sideBShort} win: <strong>+{stakes.winDeltaB}{isDoubles ? " each" : ""}</strong>
             </span>
           </div>
         ) : null}
@@ -296,7 +365,9 @@ async function MatchDetailContent({
               </span>
             ) : (
               <span className="text-xs text-hero-muted">
-                Result verified by both players
+                {isDoubles
+                  ? "Result verified by both teams"
+                  : "Result verified by both players"}
               </span>
             )}
             <ShareMatchResultButton summaryText={shareSummary} />
@@ -320,7 +391,9 @@ async function MatchDetailContent({
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-border text-muted-foreground">
-                  <th className="py-2 text-left font-bold">Player</th>
+                  <th className="py-2 text-left font-bold">
+                    {isDoubles ? "Team" : "Player"}
+                  </th>
                   {games.map((g) => (
                     <th key={g.id} className="py-2 text-center font-bold tabular-nums">
                       Game {g.game_number}
@@ -330,7 +403,7 @@ async function MatchDetailContent({
               </thead>
               <tbody className="divide-y divide-border font-semibold tabular-nums">
                 <tr>
-                  <td className="py-2.5 pr-4 font-bold">{sideA?.display_name ?? "Player A"}</td>
+                  <td className="py-2.5 pr-4 font-bold">{sideALabel}</td>
                   {games.map((g) => (
                     <td key={g.id} className="py-2.5 text-center">
                       <span
@@ -346,7 +419,7 @@ async function MatchDetailContent({
                   ))}
                 </tr>
                 <tr>
-                  <td className="py-2.5 pr-4 font-bold">{sideB?.display_name ?? "Player B"}</td>
+                  <td className="py-2.5 pr-4 font-bold">{sideBLabel}</td>
                   {games.map((g) => (
                     <td key={g.id} className="py-2.5 text-center">
                       <span
@@ -381,13 +454,14 @@ async function MatchDetailContent({
         />
       ) : null}
 
-      {/* Waiting message for submitter */}
+      {/* Waiting message for submitting side */}
       {match.status === "awaiting_confirmation" &&
       viewer.is_participant &&
       !viewer.can_confirm_or_dispute ? (
         <div className="rounded-2xl border border-trophy/35 bg-trophy-soft p-4 text-xs font-medium text-trophy">
-          You submitted this result. Ratings stay unchanged until your opponent reviews
-          and confirms the score (silence never auto-confirms).
+          {isDoubles
+            ? "Your team submitted this score. Ratings stay unchanged until an opposing player reviews and confirms (teammates cannot confirm; silence never auto-confirms)."
+            : "You submitted this result. Ratings stay unchanged until your opponent reviews and confirms the score (silence never auto-confirms)."}
         </div>
       ) : null}
 
@@ -395,8 +469,8 @@ async function MatchDetailContent({
       {viewer.can_submit_result ? (
         <ScoreRecorder
           matchId={match.id}
-          playerAName={sideA?.display_name ?? "Player A"}
-          playerBName={sideB?.display_name ?? "Player B"}
+          playerAName={sideALabel}
+          playerBName={sideBLabel}
           profileName={profileName}
           pointsTarget={rules.points_per_game}
           deuceAt={rules.deuce_at}

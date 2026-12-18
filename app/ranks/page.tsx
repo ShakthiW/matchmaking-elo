@@ -10,6 +10,11 @@ export const metadata: Metadata = {
   title: "Ranks",
 };
 
+const FORMATS = [
+  { id: "badminton_singles", label: "Singles (1v1)" },
+  { id: "badminton_doubles", label: "Doubles (2v2)" },
+] as const;
+
 const SCOPES = [
   { id: "national", label: "National (SL)" },
   { id: "city", label: "City (Colombo)" },
@@ -27,16 +32,43 @@ const POOLS = [
 async function LeaderboardContent({
   searchParamsPromise,
 }: {
-  searchParamsPromise: Promise<{ scope?: string; pool?: string }>;
+  searchParamsPromise: Promise<{ format?: string; scope?: string; pool?: string }>;
 }) {
   const sp = await searchParamsPromise;
+  const format =
+    sp.format === "badminton_doubles" ? "badminton_doubles" : "badminton_singles";
+  const isDoubles = format === "badminton_doubles";
   const scope = sp.scope ?? "national";
   const pool = sp.pool ?? "all";
 
-  const data = await getLeaderboard({ scope, pool });
+  const data = await getLeaderboard({ format, scope, pool });
 
   return (
     <div className="space-y-5">
+      {/* Format Switcher: Singles 1v1 | Doubles 2v2 */}
+      <nav
+        aria-label="Leaderboard format"
+        className="inline-flex rounded-2xl border border-border bg-surface p-1 gap-1"
+      >
+        {FORMATS.map((f) => {
+          const active = format === f.id;
+          return (
+            <Link
+              key={f.id}
+              href={`/ranks?format=${f.id}&scope=${scope}&pool=${pool}`}
+              aria-current={active ? "page" : undefined}
+              className={`rounded-xl px-4 py-2 text-xs font-extrabold transition-colors ${
+                active
+                  ? "bg-court text-court-fg shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {f.label}
+            </Link>
+          );
+        })}
+      </nav>
+
       {/* Scope & Pool Filter Bars */}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <nav
@@ -48,7 +80,7 @@ async function LeaderboardContent({
             return (
               <Link
                 key={s.id}
-                href={`/ranks?scope=${s.id}&pool=${pool}`}
+                href={`/ranks?format=${format}&scope=${s.id}&pool=${pool}`}
                 aria-current={active ? "page" : undefined}
                 className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                   active
@@ -71,7 +103,7 @@ async function LeaderboardContent({
             return (
               <Link
                 key={p.id}
-                href={`/ranks?scope=${scope}&pool=${p.id}`}
+                href={`/ranks?format=${format}&scope=${scope}&pool=${p.id}`}
                 aria-current={active ? "page" : undefined}
                 className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
                   active
@@ -127,11 +159,11 @@ async function LeaderboardContent({
       <div className="flex items-start gap-2.5 rounded-xl border border-border bg-surface-muted/70 px-4 py-3 text-xs text-muted-foreground">
         <Info className="h-4 w-4 text-court shrink-0 mt-0.5" aria-hidden="true" />
         <p>
-          <strong className="text-foreground">Shared Competition Ranking:</strong> Tied
-          Elo ratings share the same rank. Players graduate from{" "}
-          <span className="font-semibold text-foreground">Provisional</span> to{" "}
-          <span className="font-semibold text-foreground">Established</span> after 10
-          confirmed ranked singles matches.{" "}
+          <strong className="text-foreground">Shared Competition Ranking:</strong> Tied{" "}
+          {isDoubles ? "Doubles" : "Singles"} Elo ratings share the same rank. Players
+          graduate from <span className="font-semibold text-foreground">Provisional</span>{" "}
+          to <span className="font-semibold text-foreground">Established</span> after 10
+          confirmed ranked {isDoubles ? "doubles" : "singles"} matches.{" "}
           <span className="font-semibold text-foreground">Active (90d)</span> requires ≥3
           ranked matches in the last 90 days.
         </p>
@@ -144,8 +176,8 @@ async function LeaderboardContent({
           <h2 className="text-base font-bold">No eligible players in this pool yet</h2>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
             {pool === "established" || pool === "active"
-              ? "Players need 10 confirmed ranked singles matches to enter the Established ladder. Switch to All Pilot or Provisional to see early Colombo standings."
-              : "Complete and mutually confirm your first ranked singles match to appear on the Colombo leaderboard."}
+              ? `Players need 10 confirmed ranked ${isDoubles ? "doubles" : "singles"} matches to enter the Established ladder. Switch to All Pilot or Provisional to see early Colombo standings.`
+              : `Complete and mutually confirm your first ranked ${isDoubles ? "doubles mixer" : "singles"} match to appear on the Colombo leaderboard.`}
           </p>
         </div>
       ) : (
@@ -252,7 +284,7 @@ async function LeaderboardContent({
 export default function RanksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ scope?: string; pool?: string }>;
+  searchParams: Promise<{ format?: string; scope?: string; pool?: string }>;
 }) {
   return (
     <div className="space-y-6">
@@ -265,8 +297,8 @@ export default function RanksPage({
             Leaderboards
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Tie-aware competitive badminton singles rankings powered by PostgreSQL + Redis
-            Sorted Sets.
+            Tie-aware competitive badminton Singles &amp; Doubles rankings powered by
+            PostgreSQL + Redis Sorted Sets.
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-trophy-soft px-3 py-1.5 text-xs font-extrabold text-trophy">

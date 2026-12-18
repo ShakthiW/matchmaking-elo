@@ -152,8 +152,10 @@ async function PlayerDashboardHero() {
   ]);
 
   const rating = home?.rating ?? session?.singles_rating;
+  const doublesRating = home?.doubles_rating ?? session?.doubles_rating;
   const profile = home?.profile ?? session?.profile;
   const currentElo = rating?.current_rating ?? 1200;
+  const doublesElo = doublesRating?.current_rating ?? 1200;
   const lifetimeDelta = currentElo - 1200;
   const nextMatch = home?.next_match;
   const { tier, pct, remaining } = getTierProgress(currentElo);
@@ -306,21 +308,29 @@ async function PlayerDashboardHero() {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3 pt-4 border-t border-white/15">
+          <div className="grid grid-cols-3 gap-3 pt-4 border-t border-white/15">
             <div>
               <p className="text-xs text-hero-muted">
-                {profile?.city || "Colombo"} Rank
+                {profile?.city || "Colombo"} Singles
               </p>
               <p className="mt-0.5 text-xl font-black tabular-nums text-hero-fg">
                 {home?.city_rank ? `#${home.city_rank}` : "Unranked"}
               </p>
             </div>
             <div>
-              <p className="text-xs text-hero-muted">National Rank (SL)</p>
+              <p className="text-xs text-hero-muted">National Singles</p>
               <p className="mt-0.5 text-xl font-black tabular-nums text-hero-fg">
                 {home?.national_rank ? `#${home.national_rank}` : "Unranked"}
               </p>
             </div>
+            <Link href="/ranks?format=badminton_doubles" className="group">
+              <p className="text-xs text-hero-muted group-hover:text-volt transition-colors">
+                Doubles Elo →
+              </p>
+              <p className="mt-0.5 text-xl font-black tabular-nums text-volt">
+                {doublesElo.toLocaleString()}
+              </p>
+            </Link>
           </div>
         </div>
 
@@ -350,12 +360,24 @@ async function PlayerDashboardHero() {
                 href={`/matches/${nextMatch.id}`}
                 className="mt-4 block rounded-2xl border border-court/35 bg-court-soft/50 p-4 hover:border-court transition-colors space-y-1.5"
               >
-                <p className="text-sm font-extrabold">
-                  vs {nextMatch.opponent_name}{" "}
-                  <span className="font-semibold text-xs text-muted-foreground tabular-nums">
-                    ({nextMatch.opponent_elo} Elo)
-                  </span>
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-extrabold truncate">
+                    vs {nextMatch.opponent_name}{" "}
+                    <span className="font-semibold text-xs text-muted-foreground tabular-nums">
+                      ({nextMatch.opponent_elo} Elo)
+                    </span>
+                  </p>
+                  {nextMatch.format_id === "badminton_doubles" ? (
+                    <span className="shrink-0 rounded-full bg-court text-court-fg px-2 py-0.5 text-[10px] font-extrabold uppercase">
+                      2v2
+                    </span>
+                  ) : null}
+                </div>
+                {nextMatch.partner_name ? (
+                  <p className="text-xs font-semibold text-court-strong">
+                    Partner: {nextMatch.partner_name}
+                  </p>
+                ) : null}
                 <p className="text-xs text-muted-foreground">
                   {formatSLTime(nextMatch.scheduled_at)}
                 </p>

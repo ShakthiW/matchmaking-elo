@@ -149,8 +149,9 @@ export async function cancelMatchAction(matchId: string): Promise<ActionState> {
 }
 
 export async function generateSessionMatchesAction(
-  sessionId: string
-): Promise<ActionState> {
+  sessionId: string,
+  opts: { mode?: "balanced" | "americano" | "king_of_court"; formatId?: "badminton_singles" | "badminton_doubles" } = {}
+): Promise<ActionState & { benchNames?: string[]; roundNumber?: number }> {
   const token = await getValidActionToken();
   if (!token) redirect("/login");
 
@@ -159,19 +160,41 @@ export async function generateSessionMatchesAction(
       `${API_BASE_URL}/v1/sessions/${encodeURIComponent(sessionId)}/generate-matches`,
       {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          mode: opts.mode ?? "balanced",
+          format_id: opts.formatId ?? "",
+        }),
       }
     );
     if (!res.ok) {
       return {
-        error: await readAPIError(res, "Could not generate Elo-balanced matchups."),
+        error: await readAPIError(res, "Could not generate court matchups."),
       };
     }
-    const data = (await res.json()) as { created_count?: number };
+    const data = (await res.json()) as {
+      created_count?: number;
+      round_number?: number;
+      format_id?: string;
+      mixer_mode?: string;
+      bench?: Array<{ display_name: string }>;
+    };
     revalidatePath(`/sessions/${sessionId}`);
     revalidatePath("/matches");
+
+    const benchNames = (data.bench ?? []).map((b) => b.display_name).filter(Boolean);
+    const roundLabel = data.round_number ? `Round ${data.round_number}: ` : "";
+    const fmtLabel = data.format_id === "badminton_doubles" ? "Doubles 2v2" : "Singles 1v1";
+    const benchSuffix =
+      benchNames.length > 0 ? ` • Sitting out this round: ${benchNames.join(", ")}` : "";
+
     return {
-      success: `Generated ${data.created_count ?? 1} Elo-balanced court matchup(s)!`,
+      success: `${roundLabel}Generated ${data.created_count ?? 1} ${fmtLabel} court(s)!${benchSuffix}`,
+      benchNames,
+      roundNumber: data.round_number,
     };
   } catch {
     return { error: "Could not reach Fiero API." };

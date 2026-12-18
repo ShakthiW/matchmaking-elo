@@ -77,8 +77,12 @@ function validateBadmintonGame(
   return { state: "valid", winner };
 }
 
-function firstName(full: string) {
-  return full.trim().split(/\s+/)[0] || full;
+function shortSideLabel(full: string) {
+  return full
+    .split("&")
+    .map((part) => part.trim().split(/\s+/)[0] || part.trim())
+    .filter(Boolean)
+    .join(" & ");
 }
 
 export function ScoreRecorder({
@@ -110,8 +114,8 @@ export function ScoreRecorder({
   const [feedback, setFeedback] = useState<{ error?: string; success?: string }>({});
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
-  const shortA = firstName(playerAName);
-  const shortB = firstName(playerBName);
+  const shortA = shortSideLabel(playerAName);
+  const shortB = shortSideLabel(playerBName);
 
   // Compute live validations & games won
   const validations = games.map((g) =>

@@ -450,11 +450,15 @@ export function ProfileSkeleton() {
 }
 
 /** Session Poll Detail */
-export function SessionDetailSkeleton() {
+export function SessionDetailSkeleton({
+  label = "Loading badminton session",
+}: {
+  label?: string;
+} = {}) {
   return (
     <div
       role="status"
-      aria-label="Loading badminton session"
+      aria-label={label}
       aria-busy="true"
       className="space-y-6"
     >

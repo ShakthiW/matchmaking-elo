@@ -94,7 +94,7 @@ async function PublicPlayerView({
     );
   }
 
-  const { profile, rating, viewer } = result.data;
+  const { profile, rating, doubles_rating: doublesRating, viewer } = result.data;
   const history = await getPlayerHistory(profile.user_id);
 
   return (
@@ -152,21 +152,26 @@ async function PublicPlayerView({
           <p className="mt-1 text-2xl font-black tabular-nums">
             {rating.current_rating.toLocaleString()}
           </p>
+          <p className="text-[11px] text-muted-foreground tabular-nums">
+            {rating.wins}W–{rating.losses}L ({rating.win_percentage ?? 0}%)
+          </p>
         </div>
         <div className="rally-card rounded-2xl p-4">
-          <p className="text-xs font-semibold text-muted-foreground">Record (W–L)</p>
-          <p className="mt-1 text-2xl font-black tabular-nums">
-            {rating.wins}–{rating.losses}
+          <p className="text-xs font-semibold text-muted-foreground">Doubles Elo</p>
+          <p className="mt-1 text-2xl font-black tabular-nums text-court-strong">
+            {(doublesRating?.current_rating ?? 1200).toLocaleString()}
           </p>
           <p className="text-[11px] text-muted-foreground tabular-nums">
-            {rating.win_percentage ?? 0}% win rate
+            {doublesRating?.wins ?? 0}W–{doublesRating?.losses ?? 0}L (
+            {doublesRating?.confirmed_matches ?? 0} matches)
           </p>
         </div>
         <div className="rally-card rounded-2xl p-4">
           <p className="text-xs font-semibold text-muted-foreground">Ranked Matches</p>
           <p className="mt-1 text-2xl font-black tabular-nums">
-            {rating.confirmed_matches}
+            {rating.confirmed_matches + (doublesRating?.confirmed_matches ?? 0)}
           </p>
+          <p className="text-[11px] text-muted-foreground">Singles + Doubles</p>
         </div>
         <div className="rally-card rounded-2xl p-4">
           <p className="text-xs font-semibold text-muted-foreground">Reliability</p>
@@ -206,7 +211,10 @@ async function PublicPlayerView({
                     >
                       {m.result}
                     </span>
-                    <span className="font-bold">vs {m.opponent_name}</span>
+                    <span className="font-bold">
+                      {m.format_id === "badminton_doubles" ? "[2v2] " : ""}vs{" "}
+                      {m.opponent_name}
+                    </span>
                     <span className="text-muted-foreground tabular-nums">
                       ({m.score_line})
                     </span>

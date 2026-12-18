@@ -27,6 +27,7 @@ function formatSLTime(iso: string) {
 }
 
 function MatchCard({ m }: { m: MatchSummary }) {
+  const isDoubles = m.format_id === "badminton_doubles";
   const actionLabel =
     m.status === "scheduled" || m.status === "ready" || m.status === "in_progress"
       ? "Record Score →"
@@ -39,23 +40,36 @@ function MatchCard({ m }: { m: MatchSummary }) {
       href={`/matches/${m.id}`}
       className="rally-card rounded-2xl p-5 space-y-2.5 hover:border-court/55 transition-colors block"
     >
-      <div className="flex items-center justify-between gap-2">
-        <span
-          className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold capitalize ${
-            m.status === "awaiting_confirmation"
-              ? "bg-trophy-soft text-trophy"
-              : m.status === "disputed"
-                ? "bg-smash-soft text-smash"
-                : "bg-court-soft text-court-strong"
-          }`}
-        >
-          {m.status.replaceAll("_", " ")} · {m.match_type}
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold capitalize ${
+              m.status === "awaiting_confirmation"
+                ? "bg-trophy-soft text-trophy"
+                : m.status === "disputed"
+                  ? "bg-smash-soft text-smash"
+                  : "bg-court-soft text-court-strong"
+            }`}
+          >
+            {m.status.replaceAll("_", " ")} · {m.match_type}
+          </span>
+          <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-extrabold uppercase text-muted-foreground">
+            {isDoubles ? "Doubles 2v2" : "Singles"}
+            {m.round_number ? ` · R${m.round_number}` : ""}
+          </span>
+        </div>
         <span className="text-xs font-bold text-muted-foreground tabular-nums">
-          vs {m.opponent_rating} Elo
+          vs {m.opponent_rating} {isDoubles ? "Avg Elo" : "Elo"}
         </span>
       </div>
-      <p className="text-sm font-extrabold">vs {m.opponent_name}</p>
+      <div>
+        <p className="text-sm font-extrabold">vs {m.opponent_name}</p>
+        {m.partner_name ? (
+          <p className="text-xs font-semibold text-court-strong mt-0.5">
+            Partner: {m.partner_name}
+          </p>
+        ) : null}
+      </div>
       <p className="text-xs text-muted-foreground flex items-center gap-1.5">
         <Calendar className="h-3.5 w-3.5 text-court shrink-0" aria-hidden="true" />
         <span>{formatSLTime(m.scheduled_at)}</span>

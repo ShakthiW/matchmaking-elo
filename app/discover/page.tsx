@@ -11,6 +11,7 @@ import {
   Shield,
   Sparkles,
   Swords,
+  Trophy,
   Users,
 } from "lucide-react";
 import { ChallengeResponseControls } from "@/components/matches/challenge-actions";
@@ -18,6 +19,7 @@ import { PlayerFilterBar } from "@/components/discover/player-filter-bar";
 import { RankTierBadge } from "@/components/ui/rank-tier-badge";
 import { DiscoverSkeleton } from "@/components/ui/skeletons";
 import { getGroups } from "@/lib/api/groups";
+import { getTournaments } from "@/lib/api/tournaments";
 import { getColomboVenues } from "@/lib/api/rally";
 import {
   discoverPlayers,
@@ -55,33 +57,37 @@ async function DiscoverWorkspace({
   const sp = await searchParamsPromise;
   const activeTab =
     sp.tab === "sessions" ||
+    sp.tab === "tournaments" ||
     sp.tab === "squads" ||
     sp.tab === "open" ||
     sp.tab === "venues"
       ? sp.tab
       : "players";
 
-  const [players, sessions, squads, openMatches, venueData, areas] = await Promise.all([
-    activeTab === "players"
-      ? discoverPlayers({
-          q: sp.q,
-          area: sp.area,
-          experience: sp.experience,
-          match_type: sp.match_type,
-        })
-      : Promise.resolve([]),
-    activeTab === "sessions"
-      ? getSessions({ area: sp.area, match_type: sp.match_type })
-      : Promise.resolve([]),
-    activeTab === "squads" ? getGroups(false) : Promise.resolve([]),
-    activeTab === "open" ? getOpenMatches() : Promise.resolve([]),
-    activeTab === "venues" ? getColomboVenues("Colombo") : Promise.resolve(null),
-    getPlayingAreas(),
-  ]);
+  const [players, sessions, tournaments, squads, openMatches, venueData, areas] =
+    await Promise.all([
+      activeTab === "players"
+        ? discoverPlayers({
+            q: sp.q,
+            area: sp.area,
+            experience: sp.experience,
+            match_type: sp.match_type,
+          })
+        : Promise.resolve([]),
+      activeTab === "sessions"
+        ? getSessions({ area: sp.area, match_type: sp.match_type })
+        : Promise.resolve([]),
+      activeTab === "tournaments" ? getTournaments() : Promise.resolve([]),
+      activeTab === "squads" ? getGroups(false) : Promise.resolve([]),
+      activeTab === "open" ? getOpenMatches() : Promise.resolve([]),
+      activeTab === "venues" ? getColomboVenues("Colombo") : Promise.resolve(null),
+      getPlayingAreas(),
+    ]);
 
   const TABS = [
     { id: "players", label: "Players", icon: Users },
     { id: "sessions", label: "Group Sessions", icon: Sparkles },
+    { id: "tournaments", label: "Tournaments", icon: Trophy },
     { id: "squads", label: "Squads", icon: Shield },
     { id: "open", label: "Open Matches", icon: Swords },
     { id: "venues", label: "Colombo Venues", icon: MapPin },
@@ -122,6 +128,13 @@ async function DiscoverWorkspace({
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Host Session Poll</span>
+          </Link>
+          <Link
+            href="/tournaments/new"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-trophy/40 bg-trophy-soft px-4 py-2.5 text-xs font-extrabold text-trophy hover:bg-trophy hover:text-[#141004] transition-colors"
+          >
+            <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Host Tournament</span>
           </Link>
           <Link
             href="/challenges/new?mode=open"
@@ -312,15 +325,20 @@ async function DiscoverWorkspace({
                             ? "Full · Waitlist"
                             : `${spotsLeft} ${spotsLeft === 1 ? "spot" : "spots"} left`}
                         </span>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize ${
-                            s.match_type === "ranked"
-                              ? "bg-smash-soft text-smash"
-                              : "bg-surface-muted text-muted-foreground"
-                          }`}
-                        >
-                          {s.match_type}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-extrabold uppercase text-muted-foreground">
+                            {s.format_id === "badminton_doubles" ? "2v2 Doubles" : "1v1 Singles"}
+                          </span>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize ${
+                              s.match_type === "ranked"
+                                ? "bg-smash-soft text-smash"
+                                : "bg-surface-muted text-muted-foreground"
+                            }`}
+                          >
+                            {s.match_type}
+                          </span>
+                        </div>
                       </div>
                       <h2 className="text-base font-extrabold leading-snug">{s.title}</h2>
                       <p className="text-xs text-muted-foreground flex items-center gap-1.5">
@@ -365,6 +383,113 @@ async function DiscoverWorkspace({
                       ) : (
                         <span className="text-muted-foreground">Free / Pay at court</span>
                       )}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {/* TAB 2A: KNOCKOUT TOURNAMENTS */}
+      {activeTab === "tournaments" ? (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-bold tracking-tight">
+              Colombo Knockout Tournaments ({tournaments.length})
+            </h2>
+            <Link
+              href="/tournaments/new"
+              className="btn-tactile-court inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Host Tournament</span>
+            </Link>
+          </div>
+
+          {tournaments.length === 0 ? (
+            <div className="rally-card rounded-2xl border-dashed p-8 text-center space-y-3">
+              <Trophy className="mx-auto h-7 w-7 text-trophy" aria-hidden="true" />
+              <h3 className="text-sm font-bold">No knockout tournaments listed yet</h3>
+              <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                Host an Elo-seeded 4, 8, 16, or 32-draw single-elimination bracket with
+                automatic top-seed byes and live match advancement.
+              </p>
+              <Link
+                href="/tournaments/new"
+                className="btn-tactile-court inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Host First Tournament</span>
+              </Link>
+            </div>
+          ) : (
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              {tournaments.map((t) => {
+                const isDoubles = t.format_id === "badminton_doubles";
+                return (
+                  <Link
+                    key={t.id}
+                    href={`/tournaments/${t.slug}`}
+                    className="rally-card rounded-2xl p-5 flex flex-col justify-between gap-3 hover:border-court/55 transition-colors"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase ${
+                            t.status === "completed"
+                              ? "bg-trophy-soft text-trophy"
+                              : t.status === "in_progress"
+                                ? "bg-volt text-volt-fg"
+                                : "bg-court-soft text-court-strong"
+                          }`}
+                        >
+                          {t.status === "in_progress"
+                            ? "Live Bracket"
+                            : t.status === "completed"
+                              ? "Completed"
+                              : "Open Draw"}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-extrabold uppercase text-muted-foreground">
+                            {isDoubles ? "2v2 Doubles" : "1v1 Singles"} · {t.max_entrants}-Draw
+                          </span>
+                          {t.viewer_registered ? (
+                            <span className="rounded-full bg-court text-court-fg px-2 py-0.5 text-[10px] font-extrabold uppercase">
+                              Entered
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                      <h3 className="text-base font-extrabold leading-snug">{t.title}</h3>
+                      {t.champion_name ? (
+                        <p className="text-xs font-extrabold text-trophy flex items-center gap-1.5">
+                          <Trophy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span>Champion: {t.champion_name}</span>
+                        </p>
+                      ) : null}
+                      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                        <Calendar className="h-3.5 w-3.5 text-court shrink-0" aria-hidden="true" />
+                        <span>{formatShortTime(t.starts_at)}</span>
+                      </p>
+                      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                        <MapPin className="h-3.5 w-3.5 text-court shrink-0" aria-hidden="true" />
+                        <span className="truncate">
+                          {t.venue_name} · {t.playing_area}
+                        </span>
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-3 border-t border-border text-xs">
+                      <span className="font-bold tabular-nums">
+                        {t.entrant_count}/{t.max_entrants} {isDoubles ? "pairs" : "entrants"}
+                      </span>
+                      <span className="font-extrabold text-court-strong tabular-nums">
+                        {t.entry_fee_lkr > 0
+                          ? `LKR ${t.entry_fee_lkr.toLocaleString()} →`
+                          : "Open Bracket →"}
+                      </span>
                     </div>
                   </Link>
                 );
