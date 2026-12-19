@@ -5,9 +5,8 @@ import { Crown, Info, Trophy } from "lucide-react";
 import { RankTierBadge } from "@/components/ui/rank-tier-badge";
 import { LeaderboardContentSkeleton } from "@/components/ui/skeletons";
 import { getLeaderboard } from "@/lib/api/leaderboards";
-import { requireSession } from "@/lib/auth/session";
+import { requireSession, resolveActiveSport } from "@/lib/auth/session";
 import {
-  SPORTS_LIST,
   formatIdFor,
   getSportMeta,
   isDoublesFormat,
@@ -47,10 +46,11 @@ async function LeaderboardContent({
     pool?: string;
   }>;
 }) {
-  await requireSession();
-  const sp = await searchParamsPromise;
+  const [session, sp] = await Promise.all([requireSession(), searchParamsPromise]);
+  const globalSport = await resolveActiveSport(session);
   const sport = normalizeSportId(
-    sp.sport ?? (sp.format?.includes("_") ? sp.format.split("_")[0] : "badminton")
+    sp.sport ??
+      (sp.format?.includes("_") ? sp.format.split("_")[0] : globalSport)
   );
   const sportMeta = getSportMeta(sport);
   const kind: "singles" | "doubles" = sp.format
@@ -67,31 +67,17 @@ async function LeaderboardContent({
 
   return (
     <div className="space-y-5">
-      {/* Multi-Sport Switcher + Singles / Doubles Toggle */}
+      {/* Active Sport Badge + Singles / Doubles Toggle */}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <nav
-          aria-label="Sport switcher"
-          className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:overflow-visible"
-        >
-          {SPORTS_LIST.map((s) => {
-            const active = sport === s.id;
-            const targetFmt = formatIdFor(s.id, s.defaultFormat);
-            return (
-              <Link
-                key={s.id}
-                href={`/ranks?sport=${s.id}&format=${targetFmt}&scope=${scope}&pool=${pool}`}
-                aria-current={active ? "page" : undefined}
-                className={`shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-extrabold transition-colors ${
-                  active
-                    ? "bg-hero text-hero-fg shadow-xs ring-1 ring-volt/40"
-                    : "border border-border bg-surface text-muted-foreground hover:text-foreground hover:border-court/40"
-                }`}
-              >
-                {s.name}
-              </Link>
-            );
-          })}
-        </nav>
+        <div className="inline-flex items-center gap-2 self-start rounded-2xl border border-court/30 bg-court-soft/60 px-3.5 py-2 text-xs">
+          <span className="h-2 w-2 rounded-full bg-court" aria-hidden="true" />
+          <span className="font-extrabold text-court-strong">
+            {sportMeta.name} Ladder
+          </span>
+          <span className="text-muted-foreground hidden sm:inline">
+            · Switch sport in sidebar
+          </span>
+        </div>
 
         <nav
           aria-label="Leaderboard format"
@@ -177,7 +163,9 @@ async function LeaderboardContent({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <p className="font-extrabold text-hero-fg text-sm">
-                  Your Standing · {data.my_entry.display_name}
+                  {data.my_entry.partner
+                    ? `Your Top Pair · ${data.my_entry.display_name} / ${data.my_entry.partner.display_name}`
+                    : `Your Standing · ${data.my_entry.display_name}`}
                 </p>
                 <RankTierBadge
                   rating={data.my_entry.current_rating}
@@ -207,15 +195,25 @@ async function LeaderboardContent({
 
       <div className="flex items-start gap-2.5 rounded-xl border border-border bg-surface-muted/70 px-4 py-3 text-xs text-muted-foreground">
         <Info className="h-4 w-4 text-court shrink-0 mt-0.5" aria-hidden="true" />
-        <p>
-          <strong className="text-foreground">Shared Competition Ranking:</strong> Tied{" "}
-          {sportMeta.name} {isDoubles ? "Doubles" : "Singles"} Elo ratings share the same
-          rank. Players graduate from{" "}
-          <span className="font-semibold text-foreground">Provisional</span> to{" "}
-          <span className="font-semibold text-foreground">Established</span> after 10
-          confirmed ranked {sportMeta.name.toLowerCase()}{" "}
-          {isDoubles ? "doubles" : "singles"} matches.
-        </p>
+        {isDoubles ? (
+          <p>
+            <strong className="text-foreground">BWF-Style Doubles Pair Ranking:</strong>{" "}
+            Partnerships are ranked together as a team (e.g.{" "}
+            <span className="font-semibold text-foreground">#1 Partner A / Partner B</span>,{" "}
+            <span className="font-semibold text-foreground">#2 Partner C / Partner D</span>
+            ). Tied {sportMeta.name} Doubles pair Elo ratings share the same rank, and pairs
+            graduate to <span className="font-semibold text-foreground">Established</span>{" "}
+            after 10 confirmed ranked matches together.
+          </p>
+        ) : (
+          <p>
+            <strong className="text-foreground">Shared Competition Ranking:</strong> Tied{" "}
+            {sportMeta.name} Singles Elo ratings share the same rank. Players graduate from{" "}
+            <span className="font-semibold text-foreground">Provisional</span> to{" "}
+            <span className="font-semibold text-foreground">Established</span> after 10
+            confirmed ranked {sportMeta.name.toLowerCase()} singles matches.
+          </p>
+        )}
       </div>
 
       {/* Leaderboard Table */}
@@ -223,12 +221,12 @@ async function LeaderboardContent({
         <div className="rally-card rounded-2xl border-dashed p-10 text-center space-y-2">
           <Trophy className="mx-auto h-8 w-8 text-trophy" aria-hidden="true" />
           <h2 className="text-base font-bold">
-            No ranked {sportMeta.name} {isDoubles ? "Doubles" : "Singles"} players in this
-            pool yet
+            No ranked {sportMeta.name} {isDoubles ? "Doubles pairs" : "Singles players"} in
+            this pool yet
           </h2>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
             {pool === "established" || pool === "active"
-              ? `Players need 10 confirmed ranked ${sportMeta.name.toLowerCase()} matches to enter the Established ladder. Switch to All Pilot or Provisional to see early standings.`
+              ? `${isDoubles ? "Doubles pairs" : "Players"} need 10 confirmed ranked ${sportMeta.name.toLowerCase()} matches to enter the Established ladder. Switch to All Pilot or Provisional to see early standings.`
               : `Complete and mutually confirm your first ranked ${sportMeta.name.toLowerCase()} ${isDoubles ? "doubles" : "singles"} match to claim #1 on the leaderboard.`}
           </p>
         </div>
@@ -239,8 +237,12 @@ async function LeaderboardContent({
               <thead className="border-b border-border bg-surface-muted/70 text-muted-foreground">
                 <tr>
                   <th className="py-3 pl-4 pr-2 font-bold">Rank</th>
-                  <th className="py-3 px-3 font-bold">Player</th>
-                  <th className="py-3 px-3 font-bold text-right">Elo</th>
+                  <th className="py-3 px-3 font-bold">
+                    {isDoubles ? "Doubles Pair" : "Player"}
+                  </th>
+                  <th className="py-3 px-3 font-bold text-right">
+                    {isDoubles ? "Pair Elo" : "Elo"}
+                  </th>
                   <th className="py-3 px-3 font-bold text-right hidden sm:table-cell">
                     Matches
                   </th>
@@ -253,7 +255,7 @@ async function LeaderboardContent({
               <tbody className="divide-y divide-border">
                 {data.entries.map((entry) => (
                   <tr
-                    key={entry.user_id}
+                    key={entry.pair_id ?? entry.user_id}
                     className={`transition-colors ${
                       entry.rank === 1
                         ? "bg-trophy-soft/35 hover:bg-trophy-soft/55"
@@ -279,19 +281,40 @@ async function LeaderboardContent({
                       </span>
                     </td>
                     <td className="py-3.5 px-3">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                         <Link
                           href={`/players/${entry.slug}`}
                           className="font-extrabold text-sm hover:text-court-strong transition-colors"
                         >
                           {entry.display_name}
                         </Link>
+                        {entry.partner ? (
+                          <>
+                            <span
+                              className="text-muted-foreground font-black"
+                              aria-hidden="true"
+                            >
+                              /
+                            </span>
+                            <Link
+                              href={`/players/${entry.partner.slug}`}
+                              className="font-extrabold text-sm hover:text-court-strong transition-colors"
+                            >
+                              {entry.partner.display_name}
+                            </Link>
+                          </>
+                        ) : null}
                         <RankTierBadge rating={entry.current_rating} compact />
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
                         <span>{entry.city}</span>
                         <span>·</span>
                         <span className="capitalize font-medium">{entry.status}</span>
+                        {entry.partner && entry.player_rating ? (
+                          <span className="hidden sm:inline tabular-nums">
+                            · Ind. {entry.player_rating} / {entry.partner.current_rating}
+                          </span>
+                        ) : null}
                         {entry.distance_km !== undefined ? (
                           <span className="tabular-nums">· ~{entry.distance_km}km</span>
                         ) : null}

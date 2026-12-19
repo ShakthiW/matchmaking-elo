@@ -2,6 +2,7 @@ import {
   getMyChallengesAndMatches,
   getNotifications,
 } from "@/lib/api/matchmaking";
+import { resolveActiveSport } from "@/lib/auth/session";
 
 export async function NotificationBadgePill({
   compact = false,
@@ -40,7 +41,8 @@ export async function MatchesBadgePill({
 }: {
   compact?: boolean;
 }) {
-  const matchData = await getMyChallengesAndMatches();
+  const activeSport = await resolveActiveSport();
+  const matchData = await getMyChallengesAndMatches(activeSport);
   if (!matchData) return null;
 
   const incomingPending = matchData.incoming.filter(

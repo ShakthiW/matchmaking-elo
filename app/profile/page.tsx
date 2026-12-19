@@ -16,9 +16,14 @@ import { RatingChart } from "@/components/profile/rating-chart";
 import { RankTierBadge } from "@/components/ui/rank-tier-badge";
 import { ProfileSkeleton } from "@/components/ui/skeletons";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
+import { TourTriggerButton } from "@/components/tour/tour-provider";
 import { logoutAction, unblockPlayerAction } from "@/lib/actions/identity";
 import { getPlayerHistory } from "@/lib/api/leaderboards";
-import { getBlockedPlayers, requireSession } from "@/lib/auth/session";
+import {
+  getBlockedPlayers,
+  requireSession,
+  resolveActiveSport,
+} from "@/lib/auth/session";
 import { getSportMeta, isDoublesFormat, normalizeSportId } from "@/lib/sports";
 
 export const metadata: Metadata = {
@@ -51,8 +56,10 @@ async function ProfileContent({
     requireSession(),
     getBlockedPlayers(),
   ]);
+  const globalSport = await resolveActiveSport(session);
   const activeSport = normalizeSportId(
-    sp.sport ?? (sp.format?.includes("_") ? sp.format.split("_")[0] : "badminton")
+    sp.sport ??
+      (sp.format?.includes("_") ? sp.format.split("_")[0] : globalSport)
   );
   const activeFormat =
     sp.format && sp.format.includes("_")
@@ -383,16 +390,32 @@ async function ProfileContent({
         </div>
       </div>
 
+      {/* Interactive Feature Guide & Walkthrough */}
+      <section className="rally-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1 min-w-0">
+          <h2 className="text-sm font-bold">Interactive Feature Guide &amp; Tour</h2>
+          <p className="text-xs text-muted-foreground max-w-lg">
+            Need a refresher on Elo scoring, 1-tap Club Mixers, Knockout Brackets, or
+            multi-sport rankings? Replay the 6-step interactive spotlight walkthrough anytime.
+          </p>
+        </div>
+        <TourTriggerButton
+          variant="card-action"
+          label="Replay Feature Tour"
+        />
+      </section>
+
       {/* Court Appearance (System / Light Court / Dark Arena) */}
       <ThemeSwitcher />
 
       {/* Privacy & Preferences */}
       <ProfileSettingsForm
-        key={profile.user_id}
+        key={`${profile.user_id}:${profile.default_sport ?? "badminton"}`}
         slug={profile.slug}
         bio={profile.bio}
         visibility={profile.privacy?.profile_visibility ?? "public"}
         matchTypePref={profile.match_type_pref}
+        defaultSport={profile.default_sport ?? "badminton"}
         showCasualHistory={profile.privacy?.show_casual_history ?? false}
       />
 

@@ -29,19 +29,24 @@ export function SessionForm({
   venues,
   myGroups = [],
   defaultGroupId = "",
+  defaultSport = "badminton",
 }: {
   areas: PlayingArea[];
   venues: Venue[];
   myGroups?: GroupListItem[];
   defaultGroupId?: string;
+  defaultSport?: SportId;
 }) {
   const [state, formAction, pending] = useActionState(
     createSessionAction,
     initialState
   );
-  const [sportId, setSportId] = useState<SportId>("badminton");
-  const [formatKind, setFormatKind] = useState<"singles" | "doubles">("singles");
-  const [scoringId, setScoringId] = useState("badminton_3x15_bwf_2027");
+  const initialMeta = getSportMeta(defaultSport);
+  const [sportId, setSportId] = useState<SportId>(defaultSport);
+  const [formatKind, setFormatKind] = useState<"singles" | "doubles">(
+    initialMeta.defaultFormat
+  );
+  const [scoringId, setScoringId] = useState(initialMeta.defaultScoringId);
   const [maxPlayers, setMaxPlayers] = useState(8);
   const [courtFee, setCourtFee] = useState(2400);
   const [shuttleFee, setShuttleFee] = useState(1600);

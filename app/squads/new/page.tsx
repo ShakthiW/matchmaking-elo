@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { SquadForm } from "@/components/squads/squad-form";
 import { FormFieldsSkeleton } from "@/components/ui/skeletons";
 import { getPlayingAreas, requireSession } from "@/lib/auth/session";
@@ -15,7 +17,15 @@ async function NewSquadContent() {
 
 export default function NewSquadPage() {
   return (
-    <div className="max-w-xl mx-auto">
+    <div className="max-w-xl mx-auto space-y-4">
+      <Link
+        href="/discover?tab=squads"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>Back to Squads</span>
+      </Link>
+
       <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-sm">
         <p className="text-xs font-semibold uppercase tracking-wider text-court">
           Saved Colombo Squad · Free Pilot

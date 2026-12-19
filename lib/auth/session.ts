@@ -8,6 +8,9 @@ export const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8080";
 export const ACCESS_COOKIE = "rally_access_token";
 export const REFRESH_COOKIE = "rally_refresh_token";
 
+export const ACTIVE_SPORT_COOKIE = "fiero_active_sport";
+export const SIGNUP_SPORTS_COOKIE = "fiero_signup_sports";
+
 export const PlayingAreaSchema = z.object({
   code: z.string(),
   name: z.string(),
@@ -33,6 +36,8 @@ export const PlayerProfileSchema = z.object({
   playing_areas: z.array(PlayingAreaSchema).optional().default([]),
   experience_category: z.string(),
   availability: z.array(z.string()).optional().default([]),
+  preferred_sports: z.array(z.string()).optional().default(["badminton"]),
+  default_sport: z.string().optional().default("badminton"),
   match_type_pref: z.string(),
   privacy: PrivacySchema.optional(),
   reliability_score: z.number().optional().default(100),
@@ -96,6 +101,57 @@ export type PlayingArea = z.infer<typeof PlayingAreaSchema>;
 export type MeResponse = z.infer<typeof MeResponseSchema>;
 export type PublicProfileResponse = z.infer<typeof PublicProfileResponseSchema>;
 export type BlockedListResponse = z.infer<typeof BlockedListSchema>;
+
+export async function getActiveSportCookie(): Promise<string | null> {
+  const store = await cookies();
+  const raw = store.get(ACTIVE_SPORT_COOKIE)?.value;
+  if (raw === "padel" || raw === "pickleball" || raw === "tennis" || raw === "badminton") {
+    return raw;
+  }
+  return null;
+}
+
+// Resolves active sport: session cookie during active navigation, falling back to saved default_sport on fresh app open.
+export async function resolveActiveSport(
+  session?: MeResponse | null
+): Promise<"badminton" | "padel" | "pickleball" | "tennis"> {
+  const fromCookie = await getActiveSportCookie();
+  if (
+    fromCookie === "badminton" ||
+    fromCookie === "padel" ||
+    fromCookie === "pickleball" ||
+    fromCookie === "tennis"
+  ) {
+    return fromCookie;
+  }
+  const s = session !== undefined ? session : await getCurrentSession();
+  const def = s?.profile?.default_sport;
+  if (def === "badminton" || def === "padel" || def === "pickleball" || def === "tennis") {
+    return def;
+  }
+  const firstPref = s?.profile?.preferred_sports?.[0];
+  if (
+    firstPref === "badminton" ||
+    firstPref === "padel" ||
+    firstPref === "pickleball" ||
+    firstPref === "tennis"
+  ) {
+    return firstPref;
+  }
+  return "badminton";
+}
+
+export async function getSignupSportsCookie(): Promise<string[]> {
+  const store = await cookies();
+  const raw = store.get(SIGNUP_SPORTS_COOKIE)?.value;
+  if (!raw) return ["badminton"];
+  const valid = new Set(["badminton", "padel", "pickleball", "tennis"]);
+  const parts = raw
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter((s) => valid.has(s));
+  return parts.length > 0 ? Array.from(new Set(parts)) : ["badminton"];
+}
 
 export async function getAccessToken(): Promise<string | null> {
   const store = await cookies();

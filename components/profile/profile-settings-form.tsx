@@ -7,6 +7,7 @@ import {
   updateProfileSettingsAction,
   type ActionState,
 } from "@/lib/actions/identity";
+import { SPORTS_LIST } from "@/lib/sports";
 
 const initialState: ActionState = {};
 
@@ -15,12 +16,14 @@ export function ProfileSettingsForm({
   bio,
   visibility,
   matchTypePref,
+  defaultSport = "badminton",
   showCasualHistory,
 }: {
   slug: string;
   bio: string;
   visibility: string;
   matchTypePref: string;
+  defaultSport?: string;
   showCasualHistory: boolean;
 }) {
   const [state, formAction, pending] = useActionState(
@@ -124,6 +127,28 @@ export function ProfileSettingsForm({
               <option value="casual">Casual Practice Only</option>
             </select>
           </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="pref-default-sport" className="block text-xs font-medium">
+            Default Sport <span className="text-muted-foreground">(when opening Fiero fresh)</span>
+          </label>
+          <select
+            id="pref-default-sport"
+            name="default_sport"
+            defaultValue={defaultSport}
+            className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-court"
+          >
+            {SPORTS_LIST.map((sp) => (
+              <option key={sp.id} value={sp.id}>
+                {sp.name}
+              </option>
+            ))}
+          </select>
+          <p className="text-[11px] text-muted-foreground">
+            Selected automatically when you open Fiero fresh or sign in. Switching sports
+            during a session stays locked while you navigate.
+          </p>
         </div>
 
         <div className="space-y-1.5">

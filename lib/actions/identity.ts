@@ -5,11 +5,28 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   ACCESS_COOKIE,
+  ACTIVE_SPORT_COOKIE,
   API_BASE_URL,
   REFRESH_COOKIE,
+  SIGNUP_SPORTS_COOKIE,
   clearAuthCookies,
   setAuthCookies,
 } from "@/lib/auth/session";
+
+const VALID_SPORT_IDS = new Set(["badminton", "padel", "pickleball", "tennis"]);
+
+function sanitizeSportsList(raw: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    const id = item.trim().toLowerCase();
+    if (VALID_SPORT_IDS.has(id) && !seen.has(id)) {
+      seen.add(id);
+      out.push(id);
+    }
+  }
+  return out.length > 0 ? out : ["badminton"];
+}
 
 export type ActionState = {
   error?: string;
@@ -65,6 +82,9 @@ export async function registerAction(
   const dob = String(formData.get("dob") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
   const pdpaConsent = formData.get("pdpa_consent") === "on";
+  const pickedSports = sanitizeSportsList(
+    formData.getAll("preferred_sports").map(String)
+  );
 
   if (!email || !password || !dob) {
     return { error: "Email, password, and date of birth are required." };
@@ -100,6 +120,19 @@ export async function registerAction(
     tokens: { access_token: string; refresh_token: string };
   };
   await setAuthCookies(data.tokens.access_token, data.tokens.refresh_token);
+  const store = await cookies();
+  const secure = process.env.NODE_ENV === "production";
+  store.set(SIGNUP_SPORTS_COOKIE, pickedSports.join(","), {
+    sameSite: "lax",
+    secure,
+    path: "/",
+    maxAge: 60 * 60 * 24,
+  });
+  store.set(ACTIVE_SPORT_COOKIE, pickedSports[0], {
+    sameSite: "lax",
+    secure,
+    path: "/",
+  });
   revalidatePath("/");
   redirect("/onboarding");
 }
@@ -144,7 +177,9 @@ export async function loginAction(
     tokens: { access_token: string; refresh_token: string };
   };
   await setAuthCookies(data.tokens.access_token, data.tokens.refresh_token);
-  revalidatePath("/");
+  const store = await cookies();
+  store.delete(ACTIVE_SPORT_COOKIE);
+  revalidatePath("/", "layout");
   redirect(data.onboarding_done ? (nextPath ?? "/") : "/onboarding");
 }
 
@@ -161,7 +196,8 @@ export async function logoutAction() {
   }
 
   await clearAuthCookies();
-  revalidatePath("/");
+  store.delete(ACTIVE_SPORT_COOKIE);
+  revalidatePath("/", "layout");
   redirect("/login");
 }
 
@@ -184,6 +220,9 @@ export async function completeOnboardingAction(
     .map(String)
     .filter(Boolean);
   const availability = formData.getAll("availability").map(String).filter(Boolean);
+  const preferredSports = sanitizeSportsList(
+    formData.getAll("preferred_sports").map(String)
+  );
 
   if (displayName.length < 2) {
     return { error: "Display name must be at least 2 characters." };
@@ -210,6 +249,7 @@ export async function completeOnboardingAction(
         playing_area_codes: playingAreaCodes.slice(0, 3),
         experience_category: experienceCategory,
         availability,
+        preferred_sports: preferredSports,
         match_type_pref: matchTypePref,
       }),
     });
@@ -221,9 +261,18 @@ export async function completeOnboardingAction(
     return { error: await readAPIError(res, "Could not save onboarding profile.") };
   }
 
-  revalidatePath("/");
+  const store = await cookies();
+  const secure = process.env.NODE_ENV === "production";
+  store.delete(SIGNUP_SPORTS_COOKIE);
+  store.set(ACTIVE_SPORT_COOKIE, preferredSports[0], {
+    sameSite: "lax",
+    secure,
+    path: "/",
+  });
+  revalidatePath("/", "layout");
   revalidatePath("/profile");
   revalidatePath("/discover");
+  revalidatePath("/ranks");
   redirect("/discover?welcome=1");
 }
 
@@ -237,6 +286,8 @@ export async function updateProfileSettingsAction(
   const bio = String(formData.get("bio") ?? "").trim();
   const profileVisibility = String(formData.get("profile_visibility") ?? "public");
   const matchTypePref = String(formData.get("match_type_pref") ?? "both");
+  const defaultSportRaw = String(formData.get("default_sport") ?? "").trim().toLowerCase();
+  const defaultSport = VALID_SPORT_IDS.has(defaultSportRaw) ? defaultSportRaw : undefined;
   const showCasualHistory = formData.get("show_casual_history") === "on";
 
   try {
@@ -251,11 +302,13 @@ export async function updateProfileSettingsAction(
         profile_visibility: profileVisibility,
         match_type_pref: matchTypePref,
         show_casual_history: showCasualHistory,
+        ...(defaultSport ? { default_sport: defaultSport } : {}),
       }),
     });
     if (!res.ok) {
       return { error: await readAPIError(res, "Could not update settings.") };
     }
+    revalidatePath("/", "layout");
     revalidatePath("/profile");
     return { success: "Profile privacy & preferences updated." };
   } catch {
@@ -324,5 +377,74 @@ export async function reportPlayerAction(
   } catch {
     return { error: "Backend API unreachable." };
   }
+}
+
+export async function updatePreferredSportsAction(
+  sports: string[],
+  activeSport?: string
+): Promise<{ ok: boolean; sports: string[]; activeSport: string; error?: string }> {
+  const cleaned = sanitizeSportsList(sports);
+  const nextActive =
+    activeSport && VALID_SPORT_IDS.has(activeSport.toLowerCase())
+      ? activeSport.toLowerCase()
+      : cleaned[0];
+
+  // Session-only cookie (no maxAge): stays active across navigations, resets to default_sport on fresh app open
+  const store = await cookies();
+  const secure = process.env.NODE_ENV === "production";
+  store.set(ACTIVE_SPORT_COOKIE, nextActive, {
+    sameSite: "lax",
+    secure,
+    path: "/",
+  });
+
+  const token = await getValidAccessToken();
+  if (!token) {
+    return { ok: false, sports: cleaned, activeSport: nextActive, error: "Session expired." };
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/v1/profile/settings`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        preferred_sports: cleaned,
+      }),
+    });
+    if (!res.ok) {
+      return {
+        ok: false,
+        sports: cleaned,
+        activeSport: nextActive,
+        error: await readAPIError(res, "Could not update sports."),
+      };
+    }
+    revalidatePath("/", "layout");
+    revalidatePath("/profile");
+    revalidatePath("/ranks");
+    revalidatePath("/discover");
+    return { ok: true, sports: cleaned, activeSport: nextActive };
+  } catch {
+    return { ok: false, sports: cleaned, activeSport: nextActive, error: "Backend API unreachable." };
+  }
+}
+
+export async function setActiveSportAction(sportId: string): Promise<string> {
+  const nextActive = VALID_SPORT_IDS.has(sportId.toLowerCase())
+    ? sportId.toLowerCase()
+    : "badminton";
+  // Session-only cookie (no maxAge): persists during navigation, resets to default_sport when opened fresh
+  const store = await cookies();
+  const secure = process.env.NODE_ENV === "production";
+  store.set(ACTIVE_SPORT_COOKIE, nextActive, {
+    sameSite: "lax",
+    secure,
+    path: "/",
+  });
+  revalidatePath("/", "layout");
+  return nextActive;
 }
 

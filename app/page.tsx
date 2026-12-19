@@ -4,39 +4,24 @@ import {
   AlertCircle,
   ArrowRight,
   BellRing,
-  CalendarClock,
   CheckCircle2,
   Compass,
   MapPin,
-  ShieldCheck,
-  Sparkles,
   Swords,
-  TrendingUp,
   Trophy,
 } from "lucide-react";
+import { HomeSportHub } from "@/components/home/home-sport-hub";
 import { RatingChart } from "@/components/profile/rating-chart";
-import {
-  RankTierBadge,
-  getTierProgress,
-} from "@/components/ui/rank-tier-badge";
 import { HomeHeroSkeleton } from "@/components/ui/skeletons";
 import { getHomeDashboard } from "@/lib/api/leaderboards";
 import { getMyChallengesAndMatches } from "@/lib/api/matchmaking";
 import {
   getBackendHealth,
-  getBadmintonConfig,
   getColomboVenues,
+  getSportConfig,
 } from "@/lib/api/rally";
-import { requireSession } from "@/lib/auth/session";
-import { getSportMeta, isDoublesFormat } from "@/lib/sports";
-
-function formatSLTime(iso: string) {
-  return new Intl.DateTimeFormat("en-LK", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Colombo",
-  }).format(new Date(iso));
-}
+import { requireSession, resolveActiveSport } from "@/lib/auth/session";
+import { getSportMeta, normalizeSportId } from "@/lib/sports";
 
 async function LiveSystemStatus() {
   const health = await getBackendHealth();
@@ -71,10 +56,19 @@ async function LiveSystemStatus() {
   );
 }
 
-async function PilotSnapshotCards() {
+async function PilotSnapshotCards({
+  searchParamsPromise,
+}: {
+  searchParamsPromise: Promise<{ sport?: string }>;
+}) {
+  const [sp, session] = await Promise.all([searchParamsPromise, requireSession()]);
+  const globalSport = await resolveActiveSport(session);
+  const activeSport = normalizeSportId(sp.sport ?? globalSport);
+  const activeSportMeta = getSportMeta(activeSport);
+
   const [config, venueData] = await Promise.all([
-    getBadmintonConfig(),
-    getColomboVenues("Colombo"),
+    getSportConfig(activeSport),
+    getColomboVenues("Colombo", activeSport),
   ]);
 
   const singles = config?.formats.find((f) => f.code === "singles");
@@ -82,13 +76,13 @@ async function PilotSnapshotCards() {
 
   return (
     <section
-      aria-label="Colombo pilot configuration"
+      aria-label={`${activeSportMeta.name} configuration`}
       className="grid gap-4 sm:grid-cols-3"
     >
       <div className="rally-card rounded-2xl p-5 flex flex-col justify-between gap-2">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Starting Elo Pool
+            Starting {activeSportMeta.name} Elo
           </p>
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-court-soft text-court-strong">
             <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
@@ -115,29 +109,29 @@ async function PilotSnapshotCards() {
           </span>
         </div>
         <p className="text-lg font-extrabold leading-snug">
-          {defaultScoring?.name ?? "BWF 3×15 (2027)"}
+          {defaultScoring?.name ?? "Official Ranked"}
         </p>
         <p className="text-xs text-muted-foreground">
           {config
-            ? `${config.scoring_profiles.length} configurable profiles (3×15 & 3×21)`
-            : "Versioned 3×15 & 3×21 profiles"}
+            ? `${config.scoring_profiles.length} configurable ${activeSportMeta.name} profiles`
+            : "Official & casual profiles"}
         </p>
       </div>
 
       <div className="rally-card rounded-2xl p-5 flex flex-col justify-between gap-2">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Colombo Venues Ready
+            Colombo {activeSportMeta.name} Courts
           </p>
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-trophy-soft text-trophy">
             <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
         </div>
         <p className="text-2xl font-black tabular-nums">
-          {venueData?.total ?? 15}
+          {venueData?.total ?? 0}
         </p>
         <p className="text-xs text-muted-foreground">
-          Curated public &amp; club halls{" "}
+          Curated {activeSportMeta.name.toLowerCase()} halls &amp; clubs{" "}
           {venueData?.cached ? "· Redis cached" : "· Postgres seeded"}
         </p>
       </div>
@@ -145,21 +139,35 @@ async function PilotSnapshotCards() {
   );
 }
 
-async function PlayerDashboardHero() {
-  const [session, home, myActivity] = await Promise.all([
+async function PlayerDashboardHero({
+  searchParamsPromise,
+}: {
+  searchParamsPromise: Promise<{ sport?: string }>;
+}) {
+  const [sp, session] = await Promise.all([
+    searchParamsPromise,
     requireSession(),
-    getHomeDashboard(),
-    getMyChallengesAndMatches(),
+  ]);
+  const globalSport = await resolveActiveSport(session);
+  const activeSport = normalizeSportId(sp.sport ?? globalSport);
+
+  const [home, myActivity] = await Promise.all([
+    getHomeDashboard(activeSport),
+    getMyChallengesAndMatches(activeSport),
   ]);
 
   const rating = home?.rating ?? session?.singles_rating;
-  const doublesRating = home?.doubles_rating ?? session?.doubles_rating;
   const profile = home?.profile ?? session?.profile;
   const currentElo = rating?.current_rating ?? 1200;
-  const doublesElo = doublesRating?.current_rating ?? 1200;
-  const lifetimeDelta = currentElo - 1200;
-  const nextMatch = home?.next_match;
-  const { tier, pct, remaining } = getTierProgress(currentElo);
+
+  const preferredSports = (
+    profile?.preferred_sports && profile.preferred_sports.length > 0
+      ? profile.preferred_sports
+      : ["badminton"]
+  ).map((s) => normalizeSportId(s));
+  const defaultSport = normalizeSportId(
+    profile?.default_sport ?? preferredSports[0] ?? "badminton"
+  );
 
   const pendingIncoming =
     myActivity?.incoming.filter(
@@ -198,226 +206,19 @@ async function PlayerDashboardHero() {
           </Link>
         </section>
       ) : null}
-      <section className="grid gap-4 md:grid-cols-12">
-        {/* Card 1: Floodlit Stadium Hero Elo Card */}
-        <div className="md:col-span-7 rally-hero rounded-3xl p-6 flex flex-col justify-between gap-5">
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <RankTierBadge rating={currentElo} onHero />
-                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-white/10 border border-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-hero-fg">
-                  <ShieldCheck className="h-3.5 w-3.5 text-volt shrink-0" aria-hidden="true" />
-                  <span className="capitalize">{rating?.status ?? "provisional"}</span> ·{" "}
-                  {rating?.confirmed_matches ?? 0}/10
-                </span>
-              </div>
-              <span className="text-xs font-medium text-hero-muted">
-                {profile ? `${profile.city} · Singles` : "Badminton Singles"}
-              </span>
-            </div>
 
-            <div className="mt-5 flex flex-wrap items-baseline gap-3">
-              <span className="text-5xl font-black tracking-tight tabular-nums text-hero-fg">
-                {currentElo.toLocaleString()}
-              </span>
-              <span className="text-sm font-semibold text-hero-muted">
-                {profile ? `${profile.display_name}'s Elo` : "Starting Elo"}
-              </span>
-              {session && (rating?.confirmed_matches ?? 0) > 0 ? (
-                <span
-                  className={`rounded-lg px-2 py-0.5 text-xs font-extrabold tabular-nums ${
-                    lifetimeDelta >= 0
-                      ? "bg-volt text-volt-fg"
-                      : "bg-smash text-smash-fg"
-                  }`}
-                >
-                  {lifetimeDelta >= 0 ? `+${lifetimeDelta}` : lifetimeDelta} Elo
-                </span>
-              ) : null}
-            </div>
-
-            {/* Tier Progress Bar */}
-            {tier.nextElo ? (
-              <div className="mt-4 max-w-md space-y-1.5">
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/15">
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${pct}%`,
-                      background:
-                        "linear-gradient(90deg, var(--volt) 0%, var(--trophy) 100%)",
-                    }}
-                  />
-                </div>
-                <div className="flex justify-between text-[11px] font-medium text-hero-muted tabular-nums">
-                  <span>{tier.minElo.toLocaleString()}</span>
-                  <span>
-                    {remaining} Elo to <strong className="text-hero-fg">{tier.nextName}</strong>
-                  </span>
-                  <span>{tier.nextElo.toLocaleString()}</span>
-                </div>
-              </div>
-            ) : null}
-
-            {!session.onboarding_done ? (
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <p className="text-xs text-hero-muted">
-                  Finish 60-second onboarding to unlock Colombo matchmaking.
-                </p>
-                <Link
-                  href="/onboarding"
-                  className="btn-tactile-volt rounded-xl px-4 py-2 text-xs font-extrabold"
-                >
-                  Complete Onboarding
-                </Link>
-              </div>
-            ) : (
-              <p className="mt-3 text-xs text-hero-muted max-w-md">
-                Peak{" "}
-                <strong className="text-hero-fg tabular-nums">
-                  {rating?.highest_rating.toLocaleString() ?? "1,200"}
-                </strong>{" "}
-                · Record{" "}
-                <strong className="text-hero-fg tabular-nums">
-                  {rating?.wins ?? 0}W–{rating?.losses ?? 0}L
-                </strong>{" "}
-                · Reliability{" "}
-                <strong className="text-volt tabular-nums">
-                  {profile?.reliability_score ?? 100}%
-                </strong>
-              </p>
-            )}
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 pt-4 border-t border-white/15">
-            <div>
-              <p className="text-xs text-hero-muted">
-                {profile?.city || "Colombo"} Singles
-              </p>
-              <p className="mt-0.5 text-xl font-black tabular-nums text-hero-fg">
-                {home?.city_rank ? `#${home.city_rank}` : "Unranked"}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-hero-muted">National Singles</p>
-              <p className="mt-0.5 text-xl font-black tabular-nums text-hero-fg">
-                {home?.national_rank ? `#${home.national_rank}` : "Unranked"}
-              </p>
-            </div>
-            <Link href="/ranks?format=badminton_doubles" className="group">
-              <p className="text-xs text-hero-muted group-hover:text-volt transition-colors">
-                Doubles Elo →
-              </p>
-              <p className="mt-0.5 text-xl font-black tabular-nums text-volt">
-                {doublesElo.toLocaleString()}
-              </p>
-            </Link>
-          </div>
-        </div>
-
-        {/* Card 2: Live Upcoming Match or Quick Actions */}
-        <div className="md:col-span-5 rally-card rounded-3xl p-6 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between gap-2 text-sm font-bold">
-              <span className="flex items-center gap-2">
-                <CalendarClock className="h-4.5 w-4.5 text-court" aria-hidden="true" />
-                <span>Next On Court</span>
-              </span>
-              {nextMatch ? (
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
-                    nextMatch.status === "awaiting_confirmation"
-                      ? "bg-smash-soft text-smash"
-                      : "bg-court-soft text-court-strong"
-                  }`}
-                >
-                  {nextMatch.status.replaceAll("_", " ")}
-                </span>
-              ) : null}
-            </div>
-
-            {nextMatch ? (
-              <Link
-                href={`/matches/${nextMatch.id}`}
-                className="mt-4 block rounded-2xl border border-court/35 bg-court-soft/50 p-4 hover:border-court transition-colors space-y-1.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-extrabold truncate">
-                    vs {nextMatch.opponent_name}{" "}
-                    <span className="font-semibold text-xs text-muted-foreground tabular-nums">
-                      ({nextMatch.opponent_elo} Elo)
-                    </span>
-                  </p>
-                  {isDoublesFormat(nextMatch.format_id) ? (
-                    <span className="shrink-0 rounded-full bg-court text-court-fg px-2 py-0.5 text-[10px] font-extrabold uppercase">
-                      {getSportMeta(nextMatch.sport_id).name} 2v2
-                    </span>
-                  ) : nextMatch.sport_id && nextMatch.sport_id !== "badminton" ? (
-                    <span className="shrink-0 rounded-full bg-court-soft text-court-strong px-2 py-0.5 text-[10px] font-extrabold uppercase">
-                      {getSportMeta(nextMatch.sport_id).name}
-                    </span>
-                  ) : null}
-                </div>
-                {nextMatch.partner_name ? (
-                  <p className="text-xs font-semibold text-court-strong">
-                    Partner: {nextMatch.partner_name}
-                  </p>
-                ) : null}
-                <p className="text-xs text-muted-foreground">
-                  {formatSLTime(nextMatch.scheduled_at)}
-                </p>
-                <p className="text-xs text-muted-foreground truncate">
-                  {nextMatch.venue_snapshot?.venue_name ?? "Colombo court"}
-                </p>
-                <span className="inline-block pt-1 text-xs font-extrabold text-court-strong">
-                  {nextMatch.status === "awaiting_confirmation"
-                    ? "Review & Confirm Score →"
-                    : "Open Match & Score →"}
-                </span>
-              </Link>
-            ) : (
-              <div className="mt-4 rounded-2xl border border-dashed border-border bg-surface-muted/60 p-4 space-y-1">
-                <p className="text-sm font-bold">No scheduled matches yet</p>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Challenge a nearby Colombo opponent, join a group session poll, or post
-                  an open singles request.
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="mt-5 grid grid-cols-2 gap-2">
-            <Link
-              href="/discover?tab=sessions"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-muted/70 px-3 py-2.5 text-xs font-bold hover:border-court/40 hover:bg-surface-muted transition-colors"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-court" aria-hidden="true" />
-              <span>Sessions</span>
-            </Link>
-            <Link
-              href="/ranks"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-muted/70 px-3 py-2.5 text-xs font-bold hover:border-court/40 hover:bg-surface-muted transition-colors"
-            >
-              <Trophy className="h-3.5 w-3.5 text-trophy" aria-hidden="true" />
-              <span>Ranks</span>
-            </Link>
-            <Link
-              href="/discover?tab=squads"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-muted/70 px-3 py-2.5 text-xs font-bold hover:border-court/40 hover:bg-surface-muted transition-colors"
-            >
-              <MapPin className="h-3.5 w-3.5 text-smash" aria-hidden="true" />
-              <span>Squads</span>
-            </Link>
-            <Link
-              href="/matches"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-muted/70 px-3 py-2.5 text-xs font-bold hover:border-court/40 hover:bg-surface-muted transition-colors"
-            >
-              <TrendingUp className="h-3.5 w-3.5 text-court" aria-hidden="true" />
-              <span>Matches</span>
-            </Link>
-          </div>
-        </div>
-      </section>
+      <HomeSportHub
+        key={activeSport}
+        activeSport={activeSport}
+        defaultSport={defaultSport}
+        preferredSports={preferredSports}
+        sportSummaries={home?.sport_summaries ?? []}
+        displayName={profile?.display_name ?? ""}
+        city={profile?.city ?? "Colombo"}
+        reliabilityScore={profile?.reliability_score ?? 100}
+        onboardingDone={session.onboarding_done}
+        nextMatch={home?.next_match}
+      />
 
       {home && home.rating_points.length > 0 ? (
         <RatingChart
@@ -430,7 +231,11 @@ async function PlayerDashboardHero() {
   );
 }
 
-export default function HomePage() {
+export default function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ sport?: string }>;
+}) {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -459,7 +264,7 @@ export default function HomePage() {
       </Suspense>
 
       <Suspense fallback={<HomeHeroSkeleton />}>
-        <PlayerDashboardHero />
+        <PlayerDashboardHero searchParamsPromise={searchParams} />
       </Suspense>
 
       <Suspense
@@ -475,7 +280,7 @@ export default function HomePage() {
           </div>
         }
       >
-        <PilotSnapshotCards />
+        <PilotSnapshotCards searchParamsPromise={searchParams} />
       </Suspense>
     </div>
   );

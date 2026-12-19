@@ -2,22 +2,33 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
 import { FormFieldsSkeleton } from "@/components/ui/skeletons";
-import { getPlayingAreas, requireSession } from "@/lib/auth/session";
+import {
+  getPlayingAreas,
+  getSignupSportsCookie,
+  requireSession,
+} from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Player Onboarding",
 };
 
 async function OnboardingContent() {
-  const [session, areas] = await Promise.all([
+  const [session, areas, signupSports] = await Promise.all([
     requireSession(),
     getPlayingAreas(),
+    getSignupSportsCookie(),
   ]);
+
+  const initialSports =
+    session.profile?.preferred_sports && session.profile.preferred_sports.length > 0
+      ? session.profile.preferred_sports
+      : signupSports;
 
   return (
     <OnboardingWizard
       areas={areas}
       defaultName={session.profile?.display_name ?? ""}
+      defaultSports={initialSports}
     />
   );
 }
@@ -27,7 +38,7 @@ export default function OnboardingPage() {
     <div className="max-w-2xl mx-auto">
       <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-sm">
         <p className="text-xs font-semibold uppercase tracking-wider text-court">
-          Step 2 of 2 · Badminton Profile
+          Step 2 of 2 · Multi-Sport Player Profile
         </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight">
           Set up your playing profile

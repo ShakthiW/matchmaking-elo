@@ -28,18 +28,23 @@ export function TournamentForm({
   areas,
   venues,
   myGroups = [],
+  defaultSport = "badminton",
 }: {
   areas: PlayingArea[];
   venues: Venue[];
   myGroups?: GroupListItem[];
+  defaultSport?: SportId;
 }) {
   const [state, formAction, pending] = useActionState(
     createTournamentAction,
     initialState
   );
-  const [sportId, setSportId] = useState<SportId>("badminton");
-  const [formatKind, setFormatKind] = useState<"singles" | "doubles">("singles");
-  const [scoringId, setScoringId] = useState("badminton_3x15_bwf_2027");
+  const initialMeta = getSportMeta(defaultSport);
+  const [sportId, setSportId] = useState<SportId>(defaultSport);
+  const [formatKind, setFormatKind] = useState<"singles" | "doubles">(
+    initialMeta.defaultFormat
+  );
+  const [scoringId, setScoringId] = useState(initialMeta.defaultScoringId);
   const [maxEntrants, setMaxEntrants] = useState(8);
   const quickTimes = useMemo(() => getColomboQuickTimes(), []);
   const [startsAt, setStartsAt] = useState(() => defaultTournamentTime());

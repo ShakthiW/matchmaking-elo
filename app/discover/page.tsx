@@ -18,6 +18,7 @@ import { ChallengeResponseControls } from "@/components/matches/challenge-action
 import { PlayerFilterBar } from "@/components/discover/player-filter-bar";
 import { RankTierBadge } from "@/components/ui/rank-tier-badge";
 import { DiscoverSkeleton } from "@/components/ui/skeletons";
+import { TourTriggerButton } from "@/components/tour/tour-provider";
 import { getGroups } from "@/lib/api/groups";
 import { getTournaments } from "@/lib/api/tournaments";
 import { getColomboVenues } from "@/lib/api/rally";
@@ -26,8 +27,12 @@ import {
   getOpenMatches,
   getSessions,
 } from "@/lib/api/matchmaking";
-import { getPlayingAreas, requireSession } from "@/lib/auth/session";
-import { SPORTS_LIST, getSportMeta, isDoublesFormat } from "@/lib/sports";
+import {
+  getPlayingAreas,
+  requireSession,
+  resolveActiveSport,
+} from "@/lib/auth/session";
+import { getSportMeta, isDoublesFormat, normalizeSportId } from "@/lib/sports";
 
 export const metadata: Metadata = {
   title: "Discover",
@@ -51,54 +56,12 @@ type SearchParams = {
   match_type?: string;
 };
 
-function SportFilterBar({
-  activeTab,
-  activeSport,
-}: {
-  activeTab: string;
-  activeSport: string;
-}) {
-  const options = [
-    { id: "all", label: "All Sports" },
-    ...SPORTS_LIST.map((s) => ({ id: s.id, label: s.name })),
-  ];
-  return (
-    <nav
-      aria-label="Filter by sport"
-      className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap"
-    >
-      {options.map((opt) => {
-        const active = activeSport === opt.id;
-        return (
-          <Link
-            key={opt.id}
-            href={
-              opt.id === "all"
-                ? `/discover?tab=${activeTab}`
-                : `/discover?tab=${activeTab}&sport=${opt.id}`
-            }
-            aria-current={active ? "page" : undefined}
-            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-extrabold transition-colors ${
-              active
-                ? "bg-hero text-hero-fg"
-                : "border border-border bg-surface text-muted-foreground hover:text-foreground hover:border-court/40"
-            }`}
-          >
-            {opt.label}
-          </Link>
-        );
-      })}
-    </nav>
-  );
-}
-
 async function DiscoverWorkspace({
   searchParamsPromise,
 }: {
   searchParamsPromise: Promise<SearchParams>;
 }) {
-  await requireSession();
-  const sp = await searchParamsPromise;
+  const [session, sp] = await Promise.all([requireSession(), searchParamsPromise]);
   const activeTab =
     sp.tab === "sessions" ||
     sp.tab === "tournaments" ||
@@ -108,18 +71,18 @@ async function DiscoverWorkspace({
       ? sp.tab
       : "players";
 
+  const resolvedGlobalSport = await resolveActiveSport(session);
   const activeSport =
-    sp.sport === "badminton" ||
-    sp.sport === "padel" ||
-    sp.sport === "pickleball" ||
-    sp.sport === "tennis"
-      ? sp.sport
-      : "all";
+    sp.sport && sp.sport !== "all"
+      ? normalizeSportId(sp.sport)
+      : resolvedGlobalSport;
+  const activeSportMeta = getSportMeta(activeSport);
 
   const [players, sessions, tournaments, squads, openMatches, venueData, areas] =
     await Promise.all([
       activeTab === "players"
         ? discoverPlayers({
+            sport: activeSport,
             q: sp.q,
             area: sp.area,
             experience: sp.experience,
@@ -133,7 +96,7 @@ async function DiscoverWorkspace({
         ? getTournaments({ sport: activeSport })
         : Promise.resolve([]),
       activeTab === "squads" ? getGroups(false) : Promise.resolve([]),
-      activeTab === "open" ? getOpenMatches() : Promise.resolve([]),
+      activeTab === "open" ? getOpenMatches(activeSport) : Promise.resolve([]),
       activeTab === "venues"
         ? getColomboVenues("Colombo", activeSport)
         : Promise.resolve(null),
@@ -152,13 +115,16 @@ async function DiscoverWorkspace({
   return (
     <div className="space-y-6">
       {sp.welcome === "1" ? (
-        <div className="flex items-center gap-2.5 rounded-2xl border border-court/35 bg-court-soft/80 px-4 py-3 text-xs text-court-strong">
-          <CheckCircle2 className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
-          <span>
-            <strong>Welcome to Fiero!</strong> Your player profile is active at{" "}
-            <strong className="tabular-nums">1,200 Provisional Elo</strong>. Challenge a
-            player, join a Colombo group session, or post an open match below.
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-court/35 bg-court-soft/80 px-4 py-3 text-xs text-court-strong">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <CheckCircle2 className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+            <span>
+              <strong>Welcome to Fiero!</strong> Your player profile is active at{" "}
+              <strong className="tabular-nums">1,200 Provisional Elo</strong>. Challenge a
+              player, join a Colombo group session, or post an open match below.
+            </span>
+          </div>
+          <TourTriggerButton variant="pill" label="Interactive Tour" />
         </div>
       ) : null}
 
@@ -166,18 +132,18 @@ async function DiscoverWorkspace({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-extrabold uppercase tracking-wider text-court-strong">
-            Matchmaking &amp; Social Courts
+            {activeSportMeta.name} · Matchmaking &amp; Social Courts
           </p>
           <h1 className="mt-0.5 text-2xl font-black tracking-tight sm:text-3xl">
-            Discover
+            Discover {activeSportMeta.name}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Find Elo-compatible badminton singles players, join Colombo group session
-            polls, or claim open matches.
+            Showing {activeSportMeta.name} players, group sessions, knockout tournaments,
+            open matches, and Colombo courts.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div data-tour="discover-ctas" className="flex flex-wrap gap-2">
           <Link
             href="/sessions/new"
             className="btn-tactile-court inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold"
@@ -335,7 +301,6 @@ async function DiscoverWorkspace({
       {/* TAB 2: GROUP SESSION POLLS */}
       {activeTab === "sessions" ? (
         <div className="space-y-3">
-          <SportFilterBar activeTab="sessions" activeSport={activeSport} />
           {sessions.length === 0 ? (
             <div className="rally-card rounded-2xl border-dashed p-8 text-center space-y-3">
               <Sparkles className="mx-auto h-7 w-7 text-court" aria-hidden="true" />
@@ -457,7 +422,7 @@ async function DiscoverWorkspace({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold tracking-tight">
-              Colombo Knockout Tournaments ({tournaments.length})
+              Colombo {activeSportMeta.name} Knockout Tournaments ({tournaments.length})
             </h2>
             <Link
               href="/tournaments/new"
@@ -467,7 +432,6 @@ async function DiscoverWorkspace({
               <span>Host Tournament</span>
             </Link>
           </div>
-          <SportFilterBar activeTab="tournaments" activeSport={activeSport} />
 
           {tournaments.length === 0 ? (
             <div className="rally-card rounded-2xl border-dashed p-8 text-center space-y-3">
@@ -717,13 +681,12 @@ async function DiscoverWorkspace({
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold tracking-tight">
-              Curated Colombo Multi-Sport Venues ({venueData.total})
+              Colombo {activeSportMeta.name} Venues ({venueData.total})
             </h2>
             <span className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
               {venueData.cached ? "Served from Redis Cache" : "Served from Postgres"}
             </span>
           </div>
-          <SportFilterBar activeTab="venues" activeSport={activeSport} />
 
           <div className="grid gap-3.5 sm:grid-cols-2">
             {venueData.venues.map((venue) => (

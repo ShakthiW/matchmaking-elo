@@ -1,17 +1,33 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ShieldCheck, UserPlus } from "lucide-react";
+import { AlertCircle, Check, Plus, ShieldCheck, UserPlus } from "lucide-react";
 import { registerAction, type ActionState } from "@/lib/actions/identity";
+import { SPORTS_LIST, type SportId } from "@/lib/sports";
 
 const initialState: ActionState = {};
 
 export function RegisterForm() {
   const [state, formAction, pending] = useActionState(registerAction, initialState);
+  const [selectedSports, setSelectedSports] = useState<SportId[]>(["badminton"]);
+
+  function toggleSport(id: SportId) {
+    setSelectedSports((prev) => {
+      if (prev.includes(id)) {
+        // Always keep at least 1 active sport selected
+        return prev.length > 1 ? prev.filter((s) => s !== id) : prev;
+      }
+      return [...prev, id];
+    });
+  }
 
   return (
     <form action={formAction} className="space-y-4">
+      {selectedSports.map((sp) => (
+        <input key={sp} type="hidden" name="preferred_sports" value={sp} />
+      ))}
+
       {state.error ? (
         <div
           role="alert"
@@ -82,10 +98,50 @@ export function RegisterForm() {
         </div>
       </div>
 
+      {/* Quick-Add Sports Picker */}
+      <div className="space-y-2 rounded-2xl border border-border bg-surface-muted/40 p-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-bold text-foreground">
+            Quick-add your sports
+          </span>
+          <span className="text-[11px] font-semibold text-court-strong tabular-nums">
+            {selectedSports.length} selected
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {SPORTS_LIST.map((sp) => {
+            const active = selectedSports.includes(sp.id);
+            return (
+              <button
+                key={sp.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggleSport(sp.id)}
+                className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                  active
+                    ? "border-court bg-court-soft text-court-strong shadow-xs"
+                    : "border-border bg-background text-muted-foreground hover:border-court/40 hover:text-foreground"
+                }`}
+              >
+                <span>{sp.name}</span>
+                {active ? (
+                  <Check className="h-3.5 w-3.5 shrink-0 text-court-strong" aria-hidden="true" />
+                ) : (
+                  <Plus className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          Switch between your sports or quick-add more anytime from the sidebar dropdown.
+        </p>
+      </div>
+
       <div className="rounded-xl border border-border bg-surface-muted/60 p-3.5 text-xs text-muted-foreground space-y-2.5">
         <div className="flex items-center gap-1.5 font-medium text-foreground">
           <ShieldCheck className="h-4 w-4 text-court shrink-0" aria-hidden="true" />
-          <span>18+ Colombo Pilot &amp; Sri Lanka PDPA Consent</span>
+          <span>18+ Colombo Arena &amp; Sri Lanka PDPA Consent</span>
         </div>
         <p className="leading-relaxed">
           Your date of birth is used solely to verify 18+ eligibility and is never shown
@@ -125,4 +181,3 @@ export function RegisterForm() {
     </form>
   );
 }
-

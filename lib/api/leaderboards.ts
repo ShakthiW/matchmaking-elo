@@ -2,11 +2,21 @@ import "server-only";
 import { z } from "zod";
 import { API_BASE_URL, getAccessToken } from "@/lib/auth/session";
 
-export const LeaderboardEntrySchema = z.object({
-  rank: z.number(),
+export const PartnerSummarySchema = z.object({
   user_id: z.string(),
   display_name: z.string(),
   slug: z.string(),
+  current_rating: z.number(),
+});
+
+export const LeaderboardEntrySchema = z.object({
+  rank: z.number(),
+  pair_id: z.string().optional(),
+  user_id: z.string(),
+  display_name: z.string(),
+  slug: z.string(),
+  player_rating: z.number().optional(),
+  partner: PartnerSummarySchema.nullable().optional(),
   city: z.string(),
   district: z.string(),
   experience_category: z.string(),
@@ -26,6 +36,7 @@ export const LeaderboardEntrySchema = z.object({
 export const LeaderboardResponseSchema = z.object({
   sport_id: z.string().optional().default("badminton"),
   format: z.string().optional().default("badminton_singles"),
+  is_doubles_pair: z.boolean().optional().default(false),
   scope: z.string(),
   pool: z.string(),
   city: z.string(),
@@ -91,18 +102,43 @@ const RatingSnapSchema = z.object({
   status: z.string(),
 });
 
+export const SportSummarySchema = z.object({
+  sport_id: z.string(),
+  singles_rating: z.number(),
+  singles_highest: z.number(),
+  singles_matches: z.number(),
+  singles_wins: z.number(),
+  singles_losses: z.number(),
+  singles_status: z.string(),
+  doubles_rating: z.number(),
+  doubles_matches: z.number(),
+  doubles_wins: z.number(),
+  doubles_losses: z.number(),
+  doubles_status: z.string(),
+  city_rank: z.number().nullable().optional(),
+  national_rank: z.number().nullable().optional(),
+  doubles_city_rank: z.number().nullable().optional(),
+  doubles_national_rank: z.number().nullable().optional(),
+});
+
+export type SportSummaryItem = z.infer<typeof SportSummarySchema>;
+
 export const HomeDashboardSchema = z.object({
+  sport_id: z.string().optional().default("badminton"),
   onboarding_done: z.boolean(),
   profile: z
     .object({
       display_name: z.string(),
       city: z.string(),
+      default_sport: z.string().optional().default("badminton"),
+      preferred_sports: z.array(z.string()).optional().default(["badminton"]),
       reliability_score: z.number().optional().default(100),
     })
     .optional(),
   rating: RatingSnapSchema.optional(),
   doubles_rating: RatingSnapSchema.optional(),
   all_ratings: z.array(RatingSnapSchema).optional().default([]),
+  sport_summaries: z.array(SportSummarySchema).optional().default([]),
   lifetime_delta: z.number().optional().default(0),
   city_rank: z.number().nullable().optional(),
   national_rank: z.number().nullable().optional(),
@@ -249,10 +285,11 @@ export async function getPlayerHistory(
   );
 }
 
-export async function getHomeDashboard(): Promise<HomeDashboard | null> {
+export async function getHomeDashboard(sport?: string): Promise<HomeDashboard | null> {
   const token = await getAccessToken();
   if (!token) return null;
-  return authFetch("/v1/home", HomeDashboardSchema);
+  const suffix = sport ? `?sport=${encodeURIComponent(sport)}` : "";
+  return authFetch(`/v1/home${suffix}`, HomeDashboardSchema);
 }
 
 export async function getSessionFeedbackSummary(

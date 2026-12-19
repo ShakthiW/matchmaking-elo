@@ -250,6 +250,7 @@ async function authFetch<T>(path: string, schema: z.ZodType<T>): Promise<T | nul
 }
 
 export async function discoverPlayers(filters: {
+  sport?: string;
   q?: string;
   area?: string;
   experience?: string;
@@ -269,23 +270,27 @@ export async function discoverPlayers(filters: {
   return data?.players ?? [];
 }
 
-export async function getOpenMatches(): Promise<OpenMatch[]> {
+export async function getOpenMatches(sport?: string): Promise<OpenMatch[]> {
+  const suffix =
+    sport && sport !== "all" ? `?sport=${encodeURIComponent(sport)}` : "";
   const data = await authFetch(
-    "/v1/discover/open-matches",
+    `/v1/discover/open-matches${suffix}`,
     z.object({ open_matches: z.array(OpenMatchSchema) })
   );
   return data?.open_matches ?? [];
 }
 
-export async function getMyChallengesAndMatches(): Promise<{
+export async function getMyChallengesAndMatches(sport?: string): Promise<{
   incoming: ChallengeView[];
   outgoing: ChallengeView[];
   matches: MatchSummary[];
 } | null> {
   const token = await getAccessToken();
   if (!token) return null;
+  const suffix =
+    sport && sport !== "all" ? `?sport=${encodeURIComponent(sport)}` : "";
   return authFetch(
-    "/v1/challenges",
+    `/v1/challenges${suffix}`,
     z.object({
       incoming: z.array(ChallengeViewSchema),
       outgoing: z.array(ChallengeViewSchema),

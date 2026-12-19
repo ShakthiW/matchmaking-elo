@@ -6,19 +6,24 @@ import { TournamentForm } from "@/components/tournaments/tournament-form";
 import { FormPageSkeleton } from "@/components/ui/skeletons";
 import { getGroups } from "@/lib/api/groups";
 import { getColomboVenues } from "@/lib/api/rally";
-import { getPlayingAreas, requireSession } from "@/lib/auth/session";
+import {
+  getPlayingAreas,
+  requireSession,
+  resolveActiveSport,
+} from "@/lib/auth/session";
 
 export const metadata: Metadata = {
   title: "Host Knockout Tournament",
 };
 
 async function NewTournamentFormContent() {
-  const [, areas, venueData, groups] = await Promise.all([
+  const [session, areas, venueData, groups] = await Promise.all([
     requireSession(),
     getPlayingAreas(),
     getColomboVenues("Colombo"),
     getGroups(true),
   ]);
+  const activeSport = await resolveActiveSport(session);
 
   const managedGroups = groups.filter(
     (g) => g.viewer_role === "owner" || g.viewer_role === "co_organizer"
@@ -30,6 +35,7 @@ async function NewTournamentFormContent() {
         areas={areas}
         venues={venueData?.venues ?? []}
         myGroups={managedGroups}
+        defaultSport={activeSport}
       />
     </div>
   );

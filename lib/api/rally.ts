@@ -133,8 +133,17 @@ async function authedFetchJSON<T>(
   });
 }
 
+export async function getSportConfig(
+  sportId = "badminton"
+): Promise<SportConfigResponse | null> {
+  return authedFetchJSON(
+    `/v1/sports/${encodeURIComponent(sportId)}/config`,
+    SportConfigResponseSchema
+  );
+}
+
 export async function getBadmintonConfig(): Promise<SportConfigResponse | null> {
-  return authedFetchJSON("/v1/sports/badminton/config", SportConfigResponseSchema);
+  return getSportConfig("badminton");
 }
 
 export async function getColomboVenues(

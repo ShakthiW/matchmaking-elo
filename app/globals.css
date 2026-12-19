@@ -365,3 +365,162 @@ dialog::backdrop {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Interactive Feature Tour — Top-layer Popover + Spotlight + Animated Scenario Stages */
+[popover].fiero-tour-popover {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  overflow: visible;
+  color: inherit;
+}
+
+dialog.fiero-tour-popover::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+@keyframes fiero-tour-ring-pulse {
+  0%,
+  100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.018);
+  }
+}
+
+@keyframes fiero-tour-scrubber {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes fiero-tour-arc {
+  0%,
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  50% {
+    transform: translate(110px, -22px) scale(1.12);
+  }
+}
+
+@keyframes fiero-tour-radar {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+@keyframes fiero-tour-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes fiero-tour-climb {
+  0%,
+  20% {
+    transform: translateY(34px);
+  }
+  55%,
+  85% {
+    transform: translateY(0px);
+  }
+  100% {
+    transform: translateY(34px);
+  }
+}
+
+@keyframes fiero-tour-delta-pop {
+  0%,
+  18% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+  35%,
+  80% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+
+@keyframes fiero-tour-spark-draw {
+  0% {
+    stroke-dashoffset: 220;
+  }
+  65%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fiero-tour-bar-fill {
+  0%,
+  15% {
+    transform: scaleX(0.28);
+  }
+  60%,
+  88% {
+    transform: scaleX(0.84);
+  }
+  100% {
+    transform: scaleX(0.28);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fiero-spotlight-ring {
+    animation: fiero-tour-ring-pulse 2.2s ease-in-out infinite;
+  }
+  .fiero-stage:not([data-paused="true"]) .fiero-anim-scrubber {
+    transform-origin: left center;
+    animation: fiero-tour-scrubber 5.5s linear infinite;
+  }
+  .fiero-stage:not([data-paused="true"]) .fiero-anim-arc {
+    animation: fiero-tour-arc 2.6s ease-in-out infinite;
+  }
+  .fiero-stage:not([data-paused="true"]) .fiero-anim-radar {
+    animation: fiero-tour-radar 2.4s ease-out infinite;
+  }
+  .fiero-stage:not([data-paused="true"]) .fiero-anim-float {
+    animation: fiero-tour-float 2.8s ease-in-out infinite;
+  }
+  .fiero-stage:not([data-paused="true"]) .fiero-anim-climb {
+    animation: fiero-tour-climb 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  .fiero-stage:not([data-paused="true"]) .fiero-anim-delta {
+    animation: fiero-tour-delta-pop 4s ease-in-out infinite;
+  }
+  .fiero-stage:not([data-paused="true"]) .fiero-anim-spark {
+    stroke-dasharray: 220;
+    animation: fiero-tour-spark-draw 3.8s ease-out infinite;
+  }
+  .fiero-stage:not([data-paused="true"]) .fiero-anim-bar {
+    transform-origin: left center;
+    animation: fiero-tour-bar-fill 4.4s ease-in-out infinite;
+  }
+}
+
+.fiero-stage[data-paused="true"] * {
+  animation-play-state: paused !important;
+}

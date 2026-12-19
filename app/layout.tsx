@@ -6,6 +6,7 @@ import {
   MatchesBadgePill,
   NotificationBadgePill,
 } from "@/components/shell/nav-badges";
+import { SportSwitcherSlot } from "@/components/shell/sport-switcher-slot";
 import { ToastRegion } from "@/components/ui/toast-provider";
 import "./globals.css";
 
@@ -88,6 +89,28 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           mobileMatchesBadge={
             <Suspense fallback={null}>
               <MatchesBadgePill compact />
+            </Suspense>
+          }
+          sportSwitcher={
+            <Suspense
+              fallback={
+                <span className="mt-0.5 inline-flex items-center rounded-full bg-volt px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-volt-fg">
+                  Badminton · S1
+                </span>
+              }
+            >
+              <SportSwitcherSlot />
+            </Suspense>
+          }
+          mobileSportSwitcher={
+            <Suspense
+              fallback={
+                <span className="rounded-full bg-volt px-2.5 py-1 text-[11px] font-extrabold text-volt-fg">
+                  Badminton · S1
+                </span>
+              }
+            >
+              <SportSwitcherSlot compact />
             </Suspense>
           }
         >

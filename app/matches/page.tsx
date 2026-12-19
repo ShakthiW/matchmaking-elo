@@ -4,9 +4,9 @@ import Link from "next/link";
 import { ArrowRight, Calendar, CheckCircle, Scale, Swords } from "lucide-react";
 import { ChallengeResponseControls } from "@/components/matches/challenge-actions";
 import { MatchesBoardSkeleton } from "@/components/ui/skeletons";
-import { getBadmintonConfig } from "@/lib/api/rally";
+import { getSportConfig } from "@/lib/api/rally";
 import { getMyChallengesAndMatches, type MatchSummary } from "@/lib/api/matchmaking";
-import { requireSession } from "@/lib/auth/session";
+import { requireSession, resolveActiveSport } from "@/lib/auth/session";
 import { formatScoringLabel, getSportMeta, isDoublesFormat } from "@/lib/sports";
 
 export const metadata: Metadata = {
@@ -88,11 +88,13 @@ async function MyMatchesBoard({
 }: {
   searchParamsPromise: Promise<{ tab?: string }>;
 }) {
-  const [sp, , data] = await Promise.all([
+  const [sp, session] = await Promise.all([
     searchParamsPromise,
     requireSession(),
-    getMyChallengesAndMatches(),
   ]);
+  const activeSport = await resolveActiveSport(session);
+  const activeSportMeta = getSportMeta(activeSport);
+  const data = await getMyChallengesAndMatches(activeSport);
 
   if (!data) {
     return (
@@ -139,6 +141,10 @@ async function MyMatchesBoard({
 
   return (
     <div className="space-y-5">
+      <div className="inline-flex items-center gap-2 rounded-full border border-court/30 bg-court-soft/60 px-3 py-1 text-xs font-bold text-court-strong">
+        <span className="h-2 w-2 rounded-full bg-court" aria-hidden="true" />
+        <span>Showing {activeSportMeta.name} matches &amp; challenges only</span>
+      </div>
       <nav
         aria-label="Match lifecycle buckets"
         className="flex gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:overflow-visible"
@@ -317,7 +323,10 @@ async function MyMatchesBoard({
 }
 
 async function ScoringProfilesSection() {
-  const config = await getBadmintonConfig();
+  const session = await requireSession();
+  const activeSport = await resolveActiveSport(session);
+  const activeSportMeta = getSportMeta(activeSport);
+  const config = await getSportConfig(activeSport);
   if (!config) return null;
 
   return (
@@ -325,7 +334,7 @@ async function ScoringProfilesSection() {
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold tracking-tight flex items-center gap-2">
           <Scale className="h-4.5 w-4.5 text-court" aria-hidden="true" />
-          <span>Configured Badminton Scoring Profiles</span>
+          <span>Configured {activeSportMeta.name} Scoring Profiles</span>
         </h2>
         <span className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
           {config.cached ? "Redis Cached" : "Postgres"}

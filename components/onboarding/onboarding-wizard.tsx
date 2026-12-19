@@ -8,6 +8,7 @@ import {
   Check,
   Compass,
   MapPin,
+  Plus,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -16,6 +17,7 @@ import {
   type ActionState,
 } from "@/lib/actions/identity";
 import type { PlayingArea } from "@/lib/auth/session";
+import { SPORTS_LIST, normalizeSportId, type SportId } from "@/lib/sports";
 
 const SKILL_LEVELS = [
   {
@@ -70,9 +72,11 @@ const initialState: ActionState = {};
 export function OnboardingWizard({
   areas,
   defaultName = "",
+  defaultSports = ["badminton"],
 }: {
   areas: PlayingArea[];
   defaultName?: string;
+  defaultSports?: string[];
 }) {
   const [state, formAction, pending] = useActionState(
     completeOnboardingAction,
@@ -84,6 +88,10 @@ export function OnboardingWizard({
   const [displayName, setDisplayName] = useState(defaultName);
   const [gender, setGender] = useState("");
   const [bio, setBio] = useState("");
+  const [selectedSports, setSelectedSports] = useState<SportId[]>(() => {
+    const cleaned = Array.from(new Set(defaultSports.map((s) => normalizeSportId(s))));
+    return cleaned.length > 0 ? cleaned : ["badminton"];
+  });
   const [selectedAreas, setSelectedAreas] = useState<string[]>(
     areas[0] ? [areas[3]?.code ?? areas[0].code] : []
   );
@@ -93,6 +101,15 @@ export function OnboardingWizard({
     "weekday_evening",
     "weekend_morning",
   ]);
+
+  function toggleSport(id: SportId) {
+    setSelectedSports((prev) => {
+      if (prev.includes(id)) {
+        return prev.length > 1 ? prev.filter((s) => s !== id) : prev;
+      }
+      return [...prev, id];
+    });
+  }
 
   function toggleArea(code: string) {
     setSelectedAreas((prev) => {
@@ -203,6 +220,9 @@ export function OnboardingWizard({
       {selectedAvail.map((slot) => (
         <input key={slot} type="hidden" name="availability" value={slot} />
       ))}
+      {selectedSports.map((sp) => (
+        <input key={sp} type="hidden" name="preferred_sports" value={sp} />
+      ))}
       <input type="hidden" name="experience_category" value={selectedSkill} />
       <input type="hidden" name="match_type_pref" value={selectedPref} />
 
@@ -255,6 +275,44 @@ export function OnboardingWizard({
                   <option value="non_binary">Non-binary</option>
                 </select>
               </div>
+            </div>
+
+            <div className="space-y-2 rounded-2xl border border-border bg-surface-muted/40 p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold">Your Active Sports</span>
+                <span className="text-[11px] font-semibold text-court-strong tabular-nums">
+                  {selectedSports.length} selected
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {SPORTS_LIST.map((sp) => {
+                  const active = selectedSports.includes(sp.id);
+                  return (
+                    <button
+                      key={sp.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggleSport(sp.id)}
+                      className={`flex items-center justify-between gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                        active
+                          ? "border-court bg-court-soft text-court-strong"
+                          : "border-border bg-background text-muted-foreground hover:border-court/40 hover:text-foreground"
+                      }`}
+                    >
+                      <span>{sp.name}</span>
+                      {active ? (
+                        <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <Plus className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                We initialize your 1,200 Provisional Elo in every sport you pick. Switch or
+                add more anytime from the top-left sport dropdown.
+              </p>
             </div>
 
             <div className="space-y-1.5">
@@ -456,6 +514,7 @@ export function OnboardingWizard({
 
         {step < 3 ? (
           <button
+            key="onboarding-continue"
             type="button"
             onClick={goNext}
             className="btn-tactile-court inline-flex items-center justify-center gap-2 rounded-xl px-6 py-2.5 text-sm font-extrabold cursor-pointer"
@@ -465,6 +524,7 @@ export function OnboardingWizard({
           </button>
         ) : (
           <button
+            key="onboarding-submit"
             type="submit"
             disabled={pending}
             className="btn-tactile-court inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-extrabold disabled:opacity-60 cursor-pointer"

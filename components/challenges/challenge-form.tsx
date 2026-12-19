@@ -24,20 +24,23 @@ export function ChallengeForm({
   opponentName,
   areas,
   venues,
+  defaultSport = "badminton",
 }: {
   mode: "direct" | "open";
   opponentId?: string;
   opponentName?: string;
   areas: PlayingArea[];
   venues: Venue[];
+  defaultSport?: SportId;
 }) {
   const [state, formAction, pending] = useActionState(
     createChallengeAction,
     initialState
   );
-  const [sportId, setSportId] = useState<SportId>("badminton");
+  const initialMeta = getSportMeta(defaultSport);
+  const [sportId, setSportId] = useState<SportId>(defaultSport);
   const [matchType, setMatchType] = useState<"ranked" | "casual">("ranked");
-  const [scoringId, setScoringId] = useState("badminton_3x15_bwf_2027");
+  const [scoringId, setScoringId] = useState(initialMeta.defaultScoringId);
   const quickTimes = useMemo(() => getColomboQuickTimes(), []);
   const [proposedAt, setProposedAt] = useState(() => defaultFutureDateTime());
   const [venueId, setVenueId] = useState(venues[0]?.id ?? "");
