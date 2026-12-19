@@ -126,7 +126,7 @@ export function HomeSportHub({
     if (idx >= 0) setSlideIdx(idx);
     startTransition(async () => {
       await setActiveSportAction(sportId);
-      router.push(`/?sport=${sportId}`);
+      router.push(`/app?sport=${sportId}`);
     });
   }
 
@@ -134,7 +134,7 @@ export function HomeSportHub({
     const nextList = Array.from(new Set([...preferredSports, sportId]));
     startTransition(async () => {
       await updatePreferredSportsAction(nextList, sportId);
-      router.push(`/?sport=${sportId}`);
+      router.push(`/app?sport=${sportId}`);
     });
   }
 

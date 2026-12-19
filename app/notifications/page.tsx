@@ -29,7 +29,7 @@ async function NotificationsList() {
         <Bell className="mx-auto h-7 w-7 text-muted-foreground" aria-hidden="true" />
         <p className="text-sm font-semibold">Unable to load notifications right now</p>
         <Link
-          href="/"
+          href="/app"
           className="btn-tactile-court inline-block rounded-xl px-4 py-2 text-xs font-extrabold"
         >
           Back to Home

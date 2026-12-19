@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Fiero",
     description:
       "Find matched opponents nearby, host 1-tap group sessions, record verified scores, and earn your Fiero Elo rating — launching with Badminton in Colombo.",
-    start_url: "/",
+    start_url: "/app",
     display: "standalone",
     background_color: "#061116",
     theme_color: "#072B24",

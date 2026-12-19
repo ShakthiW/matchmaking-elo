@@ -102,8 +102,8 @@ export function SportSwitcher({
       return;
     }
 
-    if (pathname === "/") {
-      router.push(`/?sport=${nextSport}`);
+    if (pathname === "/app") {
+      router.push(`/app?sport=${nextSport}`);
       return;
     }
 

@@ -139,7 +139,13 @@ export async function registerAction(
 
 function sanitizeNextPath(raw: string): string | null {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return null;
-  if (raw === "/login" || raw.startsWith("/login?") || raw === "/register" || raw.startsWith("/register?")) {
+  if (
+    raw === "/" ||
+    raw === "/login" ||
+    raw.startsWith("/login?") ||
+    raw === "/register" ||
+    raw.startsWith("/register?")
+  ) {
     return null;
   }
   return raw;
@@ -180,7 +186,7 @@ export async function loginAction(
   const store = await cookies();
   store.delete(ACTIVE_SPORT_COOKIE);
   revalidatePath("/", "layout");
-  redirect(data.onboarding_done ? (nextPath ?? "/") : "/onboarding");
+  redirect(data.onboarding_done ? (nextPath ?? "/app") : "/onboarding");
 }
 
 export async function logoutAction() {

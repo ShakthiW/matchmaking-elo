@@ -15,7 +15,7 @@ import { BrandMark } from "@/components/ui/brand-mark";
 import { TourProvider, TourTriggerButton } from "@/components/tour/tour-provider";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Home", icon: Home, tourId: "nav-home" },
+  { href: "/app", label: "Home", icon: Home, tourId: "nav-home" },
   { href: "/discover", label: "Discover", icon: Compass, tourId: "nav-discover" },
   { href: "/matches", label: "Matches", icon: Swords, tourId: "nav-matches" },
   { href: "/ranks", label: "Ranks", icon: Trophy, tourId: "nav-ranks" },
@@ -26,7 +26,7 @@ const AUTH_ROUTES = new Set(["/login", "/register"]);
 
 function isRouteActive(pathname: string | null, href: string) {
   if (!pathname) return false;
-  if (href === "/") return pathname === "/";
+  if (href === "/app") return pathname === "/app";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -135,7 +135,16 @@ function AppShellInner({
   mobileSportSwitcher,
 }: AppShellProps) {
   const pathname = usePathname();
+  const isLandingPage = pathname === "/";
   const isAuthPage = Boolean(pathname && AUTH_ROUTES.has(pathname));
+
+  if (isLandingPage) {
+    return (
+      <div className="min-h-dvh bg-background text-foreground flex flex-col">
+        <ViewTransition>{children}</ViewTransition>
+      </div>
+    );
+  }
 
   if (isAuthPage) {
     return (
@@ -157,7 +166,7 @@ function AppShellInner({
         >
           <div className="flex items-center gap-3 px-2 pb-5 mb-4 border-b border-border">
             <Link
-              href="/"
+              href="/app"
               aria-label="Fiero Home"
               className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-court"
             >
@@ -165,7 +174,7 @@ function AppShellInner({
             </Link>
             <div className="leading-tight min-w-0">
               <Link
-                href="/"
+                href="/app"
                 className="block text-sm font-black italic tracking-wide uppercase hover:text-court-strong transition-colors"
               >
                 FIERO
@@ -215,7 +224,7 @@ function AppShellInner({
         <div className="flex-1 flex flex-col md:pl-64">
           {/* Mobile Top Bar */}
           <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface/90 backdrop-blur-md px-4 py-2.5 md:hidden">
-            <Link href="/" className="flex items-center gap-2.5">
+            <Link href="/app" className="flex items-center gap-2.5">
               <BrandMark size="sm" />
               <span className="text-sm font-black italic tracking-wide uppercase">
                 FIERO

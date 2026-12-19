@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { RegisterForm } from "@/components/auth/register-form";
 import { BrandMark } from "@/components/ui/brand-mark";
 
@@ -8,7 +10,14 @@ export const metadata: Metadata = {
 
 export default function RegisterPage() {
   return (
-    <div className="w-full max-w-lg mx-auto py-4 sm:py-8">
+    <div className="w-full max-w-lg mx-auto py-4 sm:py-8 space-y-4">
+      <Link
+        href="/"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>Back to Fiero</span>
+      </Link>
       <div className="rally-card rounded-3xl overflow-hidden">
         <div className="rally-hero p-6 flex items-center gap-3.5">
           <BrandMark size="lg" />

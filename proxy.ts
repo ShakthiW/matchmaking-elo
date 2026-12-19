@@ -5,6 +5,7 @@ const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8080";
 const ACCESS_COOKIE = "rally_access_token";
 const REFRESH_COOKIE = "rally_refresh_token";
 
+const PUBLIC_ROUTES = new Set(["/", "/login", "/register"]);
 const AUTH_ROUTES = new Set(["/login", "/register"]);
 
 function isJwtUnexpired(token: string): boolean {
@@ -24,17 +25,24 @@ function isJwtUnexpired(token: string): boolean {
 
 function getSafeNextPath(raw: string | null): string | null {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return null;
-  if (raw === "/login" || raw.startsWith("/login?") || raw === "/register" || raw.startsWith("/register?")) {
+  if (
+    raw === "/" ||
+    raw === "/login" ||
+    raw.startsWith("/login?") ||
+    raw === "/register" ||
+    raw.startsWith("/register?")
+  ) {
     return null;
   }
   return raw;
 }
 
-// Next.js 16 Proxy: enforces players-only access across the entire app (no guest mode),
-// handles transparent JWT refresh rotation, and sets security headers.
+// Next.js 16 Proxy: serves the public landing page at `/` for visitors,
+// auto-redirects signed-in players from `/` / `/login` / `/register` into `/app`,
+// strictly protects all player app routes (no guest mode), and rotates JWT tokens.
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const isAuthRoute = AUTH_ROUTES.has(pathname);
+  const isPublicRoute = PUBLIC_ROUTES.has(pathname);
   const isExplicitExpired =
     pathname === "/login" && request.nextUrl.searchParams.get("expired") === "1";
 
@@ -85,11 +93,11 @@ export async function proxy(request: NextRequest) {
 
   const hasSession = Boolean(effectiveAccess);
 
-  // Strictly block all guest access outside /login and /register
-  if (!isAuthRoute && !hasSession) {
+  // Strictly block all guest access on app routes outside `/`, `/login`, and `/register`
+  if (!isPublicRoute && !hasSession) {
     const loginUrl = new URL("/login", request.url);
     const fullTarget = `${pathname}${search}`;
-    if (pathname !== "/" && getSafeNextPath(fullTarget)) {
+    if (pathname !== "/app" && getSafeNextPath(fullTarget)) {
       loginUrl.searchParams.set("next", fullTarget);
     }
     const redirectRes = NextResponse.redirect(loginUrl);
@@ -98,10 +106,12 @@ export async function proxy(request: NextRequest) {
     return redirectRes;
   }
 
-  // Signed-in players visiting /login or /register go straight into the app
-  if (isAuthRoute && hasSession) {
+  // Signed-in players visiting `/login` or `/register` auto-redirect straight to `/app`
+  // (`/` remains viewable for everyone with a dynamic "Go to App" CTA)
+  if (AUTH_ROUTES.has(pathname) && hasSession) {
     const safeNext = getSafeNextPath(request.nextUrl.searchParams.get("next"));
-    const redirectRes = NextResponse.redirect(new URL(safeNext ?? "/", request.url));
+    const targetPath = safeNext ?? "/app";
+    const redirectRes = NextResponse.redirect(new URL(targetPath, request.url));
     const secure = process.env.NODE_ENV === "production";
     if (rotatedTokens) {
       redirectRes.cookies.set(ACCESS_COOKIE, rotatedTokens.access_token, {
@@ -160,6 +170,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|webp|ico|webmanifest)$).*)",
+    "/((?!_next/static|_next/image|landing/|favicon.ico|manifest.webmanifest|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|webp|ico|webmanifest)$).*)",
   ],
 };

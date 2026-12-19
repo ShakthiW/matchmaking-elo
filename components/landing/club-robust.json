@@ -1,0 +1,11 @@
+{
+  "clubs": 500,
+  "courts": 8,
+  "fairRandomPct": 25,
+  "fairMatchedPct": 70,
+  "blowRandomPct": 36,
+  "blowMatchedPct": 23,
+  "closeRandomPct": 32,
+  "closeMatchedPct": 43,
+  "generatedBy": "scrollcraft/builds/fiero/scripts (club-sim.ts, seeds 1001-1500)"
+}

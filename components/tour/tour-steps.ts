@@ -27,7 +27,7 @@ export const FIERO_TOUR_STEPS: TourStep[] = [
       "Provisional first 10 matches converge fast",
     ],
     ctaLabel: "Go to Home",
-    ctaHref: "/",
+    ctaHref: "/app",
   },
   {
     id: "discover",
