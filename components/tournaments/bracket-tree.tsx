@@ -97,7 +97,7 @@ export function BracketTree({
         <Trophy className="mx-auto h-7 w-7 text-trophy" aria-hidden="true" />
         <p className="text-sm font-bold">Knockout bracket not drawn yet</p>
         <p className="text-xs text-muted-foreground max-w-md mx-auto">
-          Once at least 2 entrants register, the organizer can draw the Elo-seeded
+          Once at least 2 entrants register, the organizer can draw the rating-seeded
           single-elimination bracket in 1 tap.
         </p>
       </div>
@@ -257,7 +257,7 @@ export function BracketTree({
       <ConfirmDialog
         open={Boolean(walkoverTarget)}
         title={`Award walkover to ${walkoverTarget?.winnerName ?? "player"}?`}
-        description="This advances the winner in the knockout bracket immediately and cancels the unplayed match so no fake Elo points are awarded."
+        description="This advances the winner in the knockout bracket immediately and cancels the unplayed match so no rating points are awarded."
         confirmLabel="Confirm Walkover"
         cancelLabel="Cancel"
         tone="danger"

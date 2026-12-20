@@ -49,7 +49,7 @@ export default function LoginPage({
               Welcome back
             </h1>
             <p className="text-xs text-hero-muted">
-              Sign in to access Colombo courts, clubs, knockouts &amp; Elo rankings.
+              Sign in to find players, clubs, knockouts &amp; rankings.
             </p>
           </div>
         </div>

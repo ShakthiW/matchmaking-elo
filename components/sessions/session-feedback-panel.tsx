@@ -6,7 +6,7 @@ import { submitSessionFeedbackAction } from "@/lib/actions/admin";
 import type { SessionFeedbackSummary } from "@/lib/api/leaderboards";
 
 const FEEDBACK_TAGS = [
-  { id: "fair_elo_mix", label: "Fair Elo balance" },
+  { id: "fair_elo_mix", label: "Fair level balance" },
   { id: "on_time", label: "Started on time" },
   { id: "great_court", label: "Great court" },
   { id: "good_shuttles", label: "Good shuttles" },
@@ -49,7 +49,7 @@ export function AttendeeFeedbackForm({ sessionId }: { sessionId: string }) {
           <span>Anonymous Session Feedback</span>
         </h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Your name is never shown to the organizer — helps improve Colombo club nights.
+          Your name is never shown to the organizer — helps improve club nights.
         </p>
       </div>
 

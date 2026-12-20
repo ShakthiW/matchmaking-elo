@@ -133,11 +133,11 @@ async function SquadDetailContent({
         )}
       </section>
 
-      {/* Squad Internal Elo Mini-Leaderboard */}
+      {/* Squad Internal Mini-Leaderboard */}
       <section className="rally-card rounded-2xl p-5 space-y-3">
         <h2 className="text-sm font-bold flex items-center gap-2">
           <Trophy className="h-4 w-4 text-trophy" aria-hidden="true" />
-          <span>Squad Elo Ladder &amp; Roster ({members.length})</span>
+          <span>Squad Ladder &amp; Roster ({members.length})</span>
         </h2>
         <ul className="divide-y divide-border text-xs">
           {members.map((m, idx) => (
@@ -183,7 +183,7 @@ async function SquadDetailContent({
 
               <div className="flex items-center gap-3 shrink-0">
                 <span className="text-sm font-black tabular-nums">
-                  {m.current_rating.toLocaleString()} Elo
+                  {m.current_rating.toLocaleString()} rating
                 </span>
                 {viewer.is_owner ? (
                   <CoOrganizerToggleButton

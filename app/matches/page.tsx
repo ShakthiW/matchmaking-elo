@@ -55,7 +55,7 @@ function MatchCard({ m }: { m: MatchSummary }) {
           </span>
         </div>
         <span className="text-xs font-bold text-muted-foreground tabular-nums">
-          vs {m.opponent_rating} {isDoubles ? "Avg Elo" : "Elo"}
+          vs {m.opponent_rating} {isDoubles ? "avg rating" : "rating"}
         </span>
       </div>
       <div>
@@ -206,7 +206,7 @@ async function MyMatchesBoard({
       {tab === "completed" ? (
         completed.length === 0 ? (
           <p className="rally-card rounded-2xl border-dashed p-6 text-center text-xs text-muted-foreground">
-            No completed matches yet. Submit &amp; confirm a match score to earn your first Elo update.
+            No completed matches yet. Submit &amp; confirm a match score to earn your first rating update.
           </p>
         ) : (
           <div className="grid gap-3.5 sm:grid-cols-2">
@@ -258,7 +258,7 @@ async function MyMatchesBoard({
                           {ch.challenger_name}
                         </Link>{" "}
                         <span className="font-semibold text-xs text-muted-foreground tabular-nums">
-                          ({ch.challenger_rating} Elo)
+                          ({ch.challenger_rating} rating)
                         </span>
                       </p>
                       <p className="text-xs text-muted-foreground">
@@ -299,7 +299,7 @@ async function MyMatchesBoard({
                     <p className="text-sm font-bold">
                       {ch.mode === "open"
                         ? `Open ${ch.match_type} match`
-                        : `To ${ch.opponent_name || "Opponent"} (${ch.opponent_rating} Elo)`}
+                        : `To ${ch.opponent_name || "Opponent"} (${ch.opponent_rating} rating)`}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {formatSLTime(ch.proposed_at)} · {ch.venue_name} ·{" "}
@@ -397,7 +397,7 @@ export default function MatchesPage({
             Matches
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Manage invitations, record BWF 3×15 / 3×21 scores, and confirm ranked Elo
+            Manage invitations, record BWF 3×15 / 3×21 scores, and confirm ranked
             results.
           </p>
         </div>

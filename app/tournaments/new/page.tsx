@@ -61,7 +61,7 @@ export default function NewTournamentPage() {
           Host a Knockout Tournament
         </h1>
         <p className="mt-1 text-xs text-muted-foreground">
-          Create a 4, 8, 16, or 32-draw Single-Elimination bracket with automatic Elo
+          Create a 4, 8, 16, or 32-draw Single-Elimination bracket with automatic rating
           seeding, top-seed Round 1 Byes, and live score auto-advancement.
         </p>
       </div>

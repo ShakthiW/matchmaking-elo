@@ -29,7 +29,7 @@ export function ConfirmDisputePanel({
         emitToast({ title: "Could not confirm score", description: res.error, tone: "error" });
       } else if (res.success) {
         emitToast({
-          title: isRanked ? "Elo Settled & Leaderboard Updated!" : "Casual match confirmed!",
+          title: isRanked ? "Ratings & Leaderboard Updated!" : "Casual match confirmed!",
           description: res.success,
           tone: isRanked ? "celebrate" : "success",
         });
@@ -67,8 +67,8 @@ export function ConfirmDisputePanel({
         </h2>
         <p className="mt-1 text-xs text-muted-foreground">
           {isRanked
-            ? "Review the game scores above. Confirming makes this match official and immediately updates both players' zero-sum Elo ratings."
-            : "Review the game scores above. Casual matches never affect Elo ratings."}
+            ? "Review the game scores above. Confirming makes this match official and immediately updates both players' ratings."
+            : "Review the game scores above. Casual matches never affect ratings."}
         </p>
       </div>
 
@@ -95,7 +95,7 @@ export function ConfirmDisputePanel({
             {pending
               ? "Processing..."
               : isRanked
-                ? "Confirm & Settle Elo"
+                ? "Confirm & Update Ratings"
                 : "Confirm Casual Result"}
           </span>
         </button>

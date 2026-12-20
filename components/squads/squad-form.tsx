@@ -88,7 +88,7 @@ export function SquadForm({ areas }: { areas: PlayingArea[] }) {
           name="description"
           rows={3}
           maxLength={400}
-          placeholder="e.g., Weekly 3×15 singles ladder every Thursday at MBA Colombo 07. 1,100–1,400 Elo welcome."
+          placeholder="e.g., Weekly 3×15 singles ladder every Thursday at MBA Colombo 07. 1,100–1,400 rating welcome."
           className="w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-court"
         />
       </div>

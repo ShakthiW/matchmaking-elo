@@ -107,15 +107,3 @@ export async function getGroupDetail(idOrSlug: string): Promise<GroupDetail | nu
   return authFetch(`/v1/groups/${encodeURIComponent(idOrSlug)}`, GroupDetailSchema);
 }
 
-export async function getSessionMessages(
-  sessionId: string
-): Promise<SessionMessage[] | null> {
-  const token = await getAccessToken();
-  if (!token) return null;
-  const data = await authFetch(
-    `/v1/sessions/${encodeURIComponent(sessionId)}/messages`,
-    z.object({ messages: z.array(SessionMessageSchema) })
-  );
-  return data?.messages ?? null;
-}
-

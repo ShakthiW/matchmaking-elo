@@ -105,7 +105,7 @@ export function SafetyActions({
               >
                 <option value="safety_concern">Offline safety concern</option>
                 <option value="harassment">Harassment or abusive conduct</option>
-                <option value="score_manipulation">Score / Elo manipulation</option>
+                <option value="score_manipulation">Score / rating manipulation</option>
                 <option value="no_show">Repeated no-show</option>
                 <option value="fake_account">Fake or duplicate account</option>
                 <option value="other">Other</option>

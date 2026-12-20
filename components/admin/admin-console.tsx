@@ -91,7 +91,7 @@ export function DisputeResolutionRow({ dispute }: { dispute: AdminDispute }) {
               className="btn-tactile-court inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold disabled:opacity-60 cursor-pointer"
             >
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Confirm Score &amp; Settle Elo</span>
+              <span>Confirm Score &amp; Update Ratings</span>
             </button>
             <button
               type="button"
@@ -100,7 +100,7 @@ export function DisputeResolutionRow({ dispute }: { dispute: AdminDispute }) {
               className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-500/20 disabled:opacity-60"
             >
               <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Invalidate Match (No Elo)</span>
+              <span>Invalidate Match (No Rating Change)</span>
             </button>
           </div>
         </div>
@@ -126,7 +126,7 @@ export function AuditedRatingAdjustmentForm({ users }: { users: AdminUser[] }) {
     >
       <div className="flex items-center gap-2">
         <Scale className="h-4 w-4 text-court" aria-hidden="true" />
-        <h2 className="text-sm font-semibold">Audited Elo Adjustment / Reversal</h2>
+        <h2 className="text-sm font-semibold">Audited Rating Adjustment / Reversal</h2>
       </div>
       <p className="text-xs text-muted-foreground">
         Appends an immutable <code className="font-mono">admin_adjustment</code> row to{" "}
@@ -153,7 +153,7 @@ export function AuditedRatingAdjustmentForm({ users }: { users: AdminUser[] }) {
           <option value="">Select player...</option>
           {users.map((u) => (
             <option key={u.id} value={u.id}>
-              {u.display_name} — {u.current_rating} Elo
+              {u.display_name} — {u.current_rating} rating
             </option>
           ))}
         </select>

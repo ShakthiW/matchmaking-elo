@@ -61,11 +61,11 @@ export default function NewSessionPage({
           Group Session Poll · Auto-Waitlist + LKR Split + Recurring
         </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight">
-          Host a Colombo racquet session
+          Host a racquet session
         </h1>
         <p className="mt-1 text-xs text-muted-foreground">
           Replace WhatsApp thumbs-up chaos with 1-tap RSVP, automatic FIFO waitlists,
-          Elo-gated spots, recurring schedules, and instant LKR court + shuttle splits.
+          Rating-gated spots, recurring schedules, and instant LKR court + shuttle splits.
         </p>
 
         <div className="mt-6">

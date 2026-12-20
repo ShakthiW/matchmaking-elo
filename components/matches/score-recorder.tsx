@@ -246,7 +246,7 @@ export function ScoreRecorder({
       } else if (res.success) {
         emitToast({
           title: "Score sent for confirmation!",
-          description: "Your opponent has been notified to confirm and settle Elo.",
+          description: "Your opponent has been notified to confirm and update ratings.",
           tone: "success",
         });
       }

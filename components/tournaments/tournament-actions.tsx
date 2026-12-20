@@ -108,7 +108,7 @@ export function TournamentHeroControls({
       setCopiedWA(true);
       emitToast({
         title: "Tournament invite copied!",
-        description: "Paste directly into your Colombo badminton WhatsApp group.",
+        description: "Paste directly into your WhatsApp group.",
         tone: "success",
       });
       setTimeout(() => setCopiedWA(false), 2500);
@@ -137,7 +137,7 @@ export function TournamentHeroControls({
             ) : (
               partnerCandidates.map((p) => (
                 <option key={p.user_id} value={p.user_id} className="text-foreground">
-                  {p.display_name} ({p.current_rating} Elo)
+                  {p.display_name} ({p.current_rating} rating)
                 </option>
               ))
             )}
@@ -185,12 +185,12 @@ export function TournamentHeroControls({
               className="btn-tactile-court inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold disabled:opacity-50 cursor-pointer"
             >
               <Play className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Draw Elo-Seeded Bracket &amp; Start</span>
+              <span>Draw Rating-Seeded Bracket &amp; Start</span>
             </button>
             <ConfirmDialog
               open={startDialogOpen}
               title="Draw bracket & lock registration?"
-              description={`This will seed all ${entrantCount} registered ${isDoubles ? "pairs" : "players"} by live Elo, assign automatic Round 1 Byes to top seeds if needed, and launch all opening-round matches immediately.`}
+              description={`This will seed all ${entrantCount} registered ${isDoubles ? "pairs" : "players"} by live rating, assign automatic Round 1 Byes to top seeds if needed, and launch all opening-round matches immediately.`}
               confirmLabel="Draw Bracket & Start"
               cancelLabel="Wait for More Entries"
               tone="primary"

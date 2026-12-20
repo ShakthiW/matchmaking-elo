@@ -84,7 +84,7 @@ export async function confirmMatchResultAction(
     }
     return {
       success: data.rating_processed
-        ? "Match confirmed & Elo ratings settled!"
+        ? "Match confirmed & ratings updated!"
         : "Casual match result confirmed!",
     };
   } catch {
@@ -118,7 +118,7 @@ export async function disputeMatchResultAction(
     revalidatePath("/matches");
     return {
       success:
-        "Match disputed. Ratings are frozen and no Elo changes will occur until admin review.",
+        "Match disputed. Ratings are frozen and no rating changes will occur until admin review.",
     };
   } catch {
     return { error: "Could not reach Fiero API." };
@@ -142,7 +142,7 @@ export async function cancelMatchAction(matchId: string): Promise<ActionState> {
     }
     revalidatePath(`/matches/${matchId}`);
     revalidatePath("/matches");
-    return { success: "Match cancelled (no Elo impact)." };
+    return { success: "Match cancelled (no rating change)." };
   } catch {
     return { error: "Could not reach Fiero API." };
   }

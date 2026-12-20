@@ -149,7 +149,7 @@ export function HomeSportHub({
   return (
     <div className="space-y-4">
       <section className="grid gap-4 md:grid-cols-12">
-        {/* LEFT (7 cols): Sport Elo Carousel Banner */}
+        {/* LEFT (7 cols): Sport Rating Carousel Banner */}
         <div
           data-tour="home-elo"
           className="md:col-span-7 min-w-0 rally-hero rounded-3xl p-6 flex flex-col justify-between gap-5"
@@ -217,13 +217,13 @@ export function HomeSportHub({
               </span>
             </div>
 
-            {/* Primary Elo Number */}
+            {/* Primary Rating Number */}
             <div className="mt-4 flex flex-wrap items-baseline gap-3">
               <span className="text-5xl font-black tracking-tight tabular-nums text-hero-fg">
                 {currentElo.toLocaleString()}
               </span>
               <span className="text-sm font-semibold text-hero-muted">
-                {displayName ? `${displayName}'s ${slideMeta.name} Elo` : `${slideMeta.name} Elo`}
+                {displayName ? `${displayName}'s ${slideMeta.name} rating` : `${slideMeta.name} rating`}
               </span>
               {currentSlide.singles_matches > 0 ? (
                 <span
@@ -233,7 +233,7 @@ export function HomeSportHub({
                       : "bg-smash text-smash-fg"
                   }`}
                 >
-                  {lifetimeDelta >= 0 ? `+${lifetimeDelta}` : lifetimeDelta} Elo
+                  {lifetimeDelta >= 0 ? `+${lifetimeDelta}` : lifetimeDelta} pts
                 </span>
               ) : null}
             </div>
@@ -254,7 +254,7 @@ export function HomeSportHub({
                 <div className="flex justify-between text-[11px] font-medium text-hero-muted tabular-nums">
                   <span>{tier.minElo.toLocaleString()}</span>
                   <span>
-                    {remaining} Elo to <strong className="text-hero-fg">{tier.nextName}</strong>
+                    {remaining} pts to <strong className="text-hero-fg">{tier.nextName}</strong>
                   </span>
                   <span>{tier.nextElo.toLocaleString()}</span>
                 </div>
@@ -323,7 +323,7 @@ export function HomeSportHub({
               <div
                 className="flex items-center justify-center gap-1.5 pt-1"
                 role="tablist"
-                aria-label="Sport Elo slides"
+                aria-label="Sport rating slides"
               >
                 {slides.map((s, idx) => {
                   const active = idx === safeIdx;
@@ -334,7 +334,7 @@ export function HomeSportHub({
                       type="button"
                       role="tab"
                       aria-selected={active}
-                      aria-label={`Preview ${meta.name} Elo`}
+                      aria-label={`Preview ${meta.name} rating`}
                       onClick={() => setSlideIdx(idx)}
                       className={`h-2 rounded-full transition-all cursor-pointer ${
                         active ? "w-6 bg-volt" : "w-2 bg-white/30 hover:bg-white/60"
@@ -440,7 +440,7 @@ export function HomeSportHub({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-extrabold truncate">
-                      vs {nextMatch.opponent_name} ({nextMatch.opponent_elo} Elo)
+                      vs {nextMatch.opponent_name} ({nextMatch.opponent_elo} rating)
                     </p>
                     {isDoublesFormat(nextMatch.format_id) ? (
                       <span className="shrink-0 rounded-full bg-court text-court-fg px-1.5 py-0.5 text-[9px] font-extrabold uppercase">

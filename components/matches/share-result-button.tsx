@@ -18,7 +18,7 @@ export function ShareMatchResultButton({
       setCopied(true);
       emitToast({
         title: "Match result copied for WhatsApp!",
-        description: "Share your Elo update with your Colombo badminton group.",
+        description: "Share your rating update with your group.",
         tone: "celebrate",
       });
       setTimeout(() => setCopied(false), 2500);

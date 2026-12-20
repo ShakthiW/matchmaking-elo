@@ -1,12 +1,46 @@
 # Product Requirements Document (PRD)
-# Badminton Social & Competitive Platform
+# Fiero: Racket Sports Rating & Matchmaking Platform
 
-**Working title:** Project Rally  
+**Product name:** Fiero (working title was "Project Rally")  
+**Tagline:** Play. Rank. Rise.  
 **Product category:** Sports Tech / Social Competition / Matchmaking  
-**Initial market:** Sri Lanka  
-**Initial sport:** Badminton  
-**Primary platforms:** Web App (PWA) and Mobile App  
-**Product stage:** MVP / Early-stage startup
+**Initial market:** Sri Lanka, starting with the Colombo district  
+**Sports:** Badminton first; padel, pickleball and tennis are also live  
+**Primary platforms:** Web App (PWA); native mobile app later  
+**Product stage:** Pilot build  
+**Last updated:** 20 December 2026
+
+---
+
+# 0. Status at a glance (December 2026)
+
+This PRD started as a badminton-only plan. The build has since gone further than the original MVP: four sports, doubles, club sessions ("mixers") and knockout tournaments are all implemented. Sections below are updated where the product changed; section 16 lists what is built, partial and not started.
+
+| Area | Status |
+|---|---|
+| Accounts, onboarding, 18+ check, PDPA consent | Built (email and password only) |
+| Player discovery and weighted matchmaking | Built |
+| Challenges, open matches, scheduling | Built |
+| Score recording, mutual confirmation, disputes | Built |
+| Rating engine (Elo, provisional period, ledger, idempotent) | Built, for singles and doubles in all four sports |
+| Leaderboards (nearby, city, district, national; established, active, provisional) | Built, including doubles pair leaderboards |
+| Club sessions: RSVP, waitlist, cost splits, chat, mixer pairings | Built (beyond original MVP) |
+| Squads (groups) | Built |
+| Knockout tournaments (4 to 32 draw, rating-seeded) | Built (originally "Could have") |
+| Admin: disputes, rating adjustments, audit log, user status | Built |
+| In-app notifications | Built |
+| Match chat (live, opens on accepted challenge, closes 48h after the match) | Built (see `docs/community.md`) |
+| Marketing landing page | Built |
+| Google sign-in, phone verification | Not started (database fields only) |
+| Push notifications | Built for chat messages (Web Push); other alerts are in-app only |
+| Achievements, friends and following, seasonal leaderboards | Not started |
+
+## 0.1 Language rules for anything players see
+
+- Say **"rating"**, not "Elo", in the app and marketing. Elo is the method, not the brand word. Examples: "Get your rating", "What's your Fiero rating?"
+- Marketing copy does not mention "18+". The only age statement is the required sign-up tick box: "By ticking this, I confirm I'm 18 or older." The backend still enforces the rule from date of birth.
+- Marketing copy avoids location specifics and technical explanations of how the system works. Inside the app, real place names (playing areas, venues, the city leaderboard) are fine because they are data.
+- Sample or demo people are shown as "Player 07" style names, never real-sounding names or places.
 
 ---
 
@@ -14,13 +48,15 @@
 
 ## 1.1 Product Vision
 
-Build a platform that makes playing badminton more accessible, social and competitive by connecting players, facilitating matches and creating a structured ranking ecosystem.
+Build a platform that makes playing racket sports more accessible, social and competitive by connecting players, facilitating matches and creating a structured ranking ecosystem. Badminton is the launch sport; padel, pickleball and tennis run on the same foundation.
 
-The platform allows players to discover badminton partners based on skill level, location, availability and playing preferences.
+The platform allows players to discover partners and opponents based on skill level, location, availability and playing preferences, for singles (1v1) or doubles (2v2).
 
 Players can arrange matches, record scores, receive rating updates and compete against other players through geographical and category-based leaderboards.
 
-The long-term vision is to establish a competitive identity for amateur sports players, starting with badminton in Sri Lanka and eventually expanding into multiple sports and international markets.
+The long-term vision is to establish a competitive identity for amateur sports players, starting in Sri Lanka and eventually expanding into more sports and international markets.
+
+Players come for different reasons, and the product supports all of them: playing just for fun (casual, no rating change), sharpening up before a tournament, getting back in form, or settling a rivalry. Ranked play turns the rating and leaderboard into a game players climb.
 
 ## 1.2 The Problem
 
@@ -40,17 +76,17 @@ The product aims to address these problems through matchmaking, competitive rati
 
 ## 1.3 The Solution
 
-A badminton-focused platform where players can:
+A multi-sport platform (badminton, padel, pickleball, tennis) where players can:
 
-1. Create a player profile.
+1. Create a player profile and pick their sports.
 2. Establish an initial skill level.
-3. Discover other badminton players nearby.
-4. Challenge players or find practice partners.
+3. Discover players nearby, for singles or doubles.
+4. Challenge players, find practice partners or post an open match.
 5. Arrange matches and agree on venues.
-6. Record match results.
-7. Build an Elo-inspired competitive rating.
-8. Participate in local and national leaderboards.
-9. Join communities and competitions.
+6. Record match results using each sport's scoring format.
+7. Build an Elo-based rating, separate per sport and per format.
+8. Climb local and national leaderboards.
+9. Join squads, club sessions ("mixers") and knockout tournaments.
 
 The platform should support both ranked competitive matches and unranked casual practice sessions.
 
@@ -174,11 +210,13 @@ The MVP should prioritize modules 1–9, with basic player statistics and admini
 
 Users should be able to create accounts using:
 
-- Email and password.
-- Google authentication.
-- Phone number verification.
+- Email and password. **(Built.)**
+- Google authentication. **(Not started; database field exists.)**
+- Phone number verification. **(Not started; database fields exist.)**
 
 Phone verification should be encouraged to improve account authenticity.
+
+Sign-up currently collects date of birth (the backend rejects anyone under 18), a required "I confirm I'm 18 or older" tick box, and consent under Sri Lanka's Personal Data Protection Act (PDPA).
 
 ## 4.2 Onboarding Flow
 
@@ -512,18 +550,18 @@ A future iteration could introduce Glicko-2, which is particularly useful when p
 
 ## 7.4 Rating Categories
 
-Each competitive format should have an independent rating.
+Each sport and each competitive format has an independent rating. **(Built.)**
 
-For the initial badminton implementation:
+Implemented:
 
-- Singles rating.
+- Singles rating, per sport (badminton, padel, pickleball, tennis).
+- Doubles rating, per sport, plus leaderboards for fixed doubles pairs.
 
 Future formats:
 
-- Doubles rating.
 - Mixed doubles rating.
 
-A player should never have their singles rating directly determined by doubles results.
+A player's singles rating is never determined by doubles results, and a badminton rating never affects a tennis rating.
 
 ## 7.5 Score Margin
 
@@ -723,6 +761,8 @@ Required notifications:
 
 The initial implementation should support in-app notifications and push notifications.
 
+Status: in-app notifications are built. Push notifications are not started.
+
 Email notifications can be added for important account-related events.
 
 ---
@@ -754,13 +794,15 @@ The interface should be designed around quick access to the primary user actions
 
 ## 13.1 Main Navigation
 
-Suggested mobile navigation:
+Mobile navigation (built):
 
 1. Home.
 2. Discover.
 3. Matches.
-4. Leaderboard.
+4. Ranks.
 5. Profile.
+
+A sport switcher sits in the app shell, and pages filter by the active sport.
 
 ## 13.2 Home Screen
 
@@ -829,18 +871,19 @@ Avoid overloading the interface with gamification elements. Competitive informat
 
 ## 14.1 Proposed Stack
 
-| Component | Suggested technology |
-|---|---|
-| Web application | Next.js + TypeScript |
-| Mobile application | React Native (future phase) |
-| UI system | Tailwind CSS + shadcn/ui |
-| Backend | Go + Gin |
-| Database | PostgreSQL |
-| Geospatial queries | PostGIS |
-| Authentication | Secure session/JWT-based authentication |
-| Notifications | Firebase Cloud Messaging |
-| Maps | Google Maps or Mapbox |
-| Infrastructure | Docker + cloud deployment |
+| Component | Suggested technology | As built (Dec 2026) |
+|---|---|---|
+| Web application | Next.js + TypeScript | Next.js 16 (App Router, Cache Components), React 19 |
+| Mobile application | React Native (future phase) | Not started; PWA only |
+| UI system | Tailwind CSS + shadcn/ui | Tailwind CSS 4 with custom components |
+| Backend | Go + Gin | Go + Gin + GORM |
+| Database | PostgreSQL | PostgreSQL (Neon) |
+| Geospatial queries | PostGIS | Haversine distance on approximate coordinates; PostGIS later if needed |
+| Cache, rate limits, leaderboards | Not specified | Redis (Upstash) |
+| Authentication | Secure session/JWT-based authentication | JWT with refresh tokens |
+| Notifications | Firebase Cloud Messaging | In-app only so far |
+| Maps | Google Maps or Mapbox | Not used; curated playing areas and venues |
+| Infrastructure | Docker + cloud deployment | Vercel (frontend); Fly.io or Google Cloud Run (API); Singapore region |
 
 A responsive PWA should be the initial delivery target, allowing users to access the application without requiring an app store installation.
 
@@ -959,13 +1002,37 @@ Required considerations:
 - Guardian or institution-mediated participation for younger users where applicable.
 - Moderation and escalation procedures.
 
-For an initial launch, an 18+ pilot is worth considering. A later youth experience should be introduced only with dedicated safeguarding requirements rather than simply removing an age restriction.
+**Decision:** the pilot is adults only (18+). This is enforced by the backend from date of birth and confirmed by a required tick box at sign-up. It is not advertised in marketing copy (see 0.1). A later youth experience should be introduced only with dedicated safeguarding requirements rather than simply removing an age restriction.
 
 ---
 
 # 16. MVP Scope
 
 The MVP should validate whether players are willing to use the platform to find opponents, arrange matches and record results.
+
+## 16.0 Build status against this scope (December 2026)
+
+**Must Have:** all built except phone verification and Google sign-in. Blocking and reporting, disputes and the admin dashboard are built.
+
+**Should Have:**
+
+| Item | Status |
+|---|---|
+| Player statistics | Built (profile stats, rating chart) |
+| Friends and following | Not started |
+| Availability management | Built (onboarding and profile settings) |
+| Match history | Built |
+| Achievements | Not started |
+| Basic community pages | Built as squads |
+| Rating progression charts | Built |
+
+**Could Have:** doubles matchmaking and tournament management are built. Court booking, advanced analytics, leagues and automated verification are not started.
+
+**"Not in initial MVP" items that were built anyway:** multiple sports (badminton, padel, pickleball, tennis) and single-elimination tournament brackets. Session cost splitting in LKR is built, but there are no integrated payments.
+
+**Beyond the original PRD:** club sessions with RSVPs, a waitlist, recurring schedules, chat, anonymous feedback, and mixer pairing modes (Balanced, Americano, King of the Court); an interactive in-app tour; a scroll-driven marketing landing page.
+
+The original scope lists follow for reference.
 
 ## Must Have
 
@@ -1149,6 +1216,8 @@ The platform should also track how many users successfully find an opponent with
 
 # 20. Product Roadmap
 
+Status (December 2026): Phase 1 is complete apart from phone and Google sign-in. Phase 2 is partly done (statistics, rating graphs, availability, communities as squads, doubles); friends, achievements and push notifications remain. From Phase 3, tournaments are built; seasonal rankings, club partnerships, venue integrations and leagues are not. From Phase 4, tennis and pickleball (plus padel) are live.
+
 ## Phase 1 – Foundation
 
 **Objective:** Establish the core badminton matchmaking experience.
@@ -1220,6 +1289,20 @@ These decisions should be finalized before implementation.
 
 These decisions influence the matchmaking model, database structure and initial user experience.
 
+## 21.1 Decisions made (as built)
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Singles first, doubles later? | Both are live. Each sport has a default format (badminton and tennis: singles; padel and pickleball: doubles). |
+| 2 | Rating-based challenge limits? | Anyone can be challenged. Sessions and tournaments can set optional minimum and maximum ratings. |
+| 3 | Casual matches in public history? | Casual matches are recorded but never change ratings. |
+| 4 | Universal start or assessed start? | Universal 1,200 provisional rating in every sport. The skill assessment only guides matchmaking. |
+| 5 | Venue discovery in MVP? | Yes: curated venue list per sport. Court booking stays external. |
+| 6 | Player-organised tournaments from the start? | Yes: 4, 8, 16 or 32-draw knockouts, seeded by rating, singles or fixed doubles pairs. |
+| 7 | Age groups and safeguarding? | Adults only (18+) for the pilot. See section 15. |
+
+Other settled rules: 10 ranked matches end the provisional period; K-factor 40 / 32 / 24; badminton defaults to 3×15 with 3×21 also ranked; at most 2 ranked matches per pair per day count toward ratings (further ones are flagged for review).
+
 ---
 
 # 22. Final Product Vision
@@ -1236,4 +1319,4 @@ A player should be able to open the application and immediately understand:
 
 The product should gradually create a competitive ecosystem in which every confirmed match contributes to a player's sporting identity.
 
-**Find your opponent. Play your game. Earn your rank.**
+**Find your opponent. Play your game. Earn your rank.** (Brand tagline: Play. Rank. Rise.)

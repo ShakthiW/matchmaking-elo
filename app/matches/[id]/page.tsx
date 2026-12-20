@@ -9,6 +9,7 @@ import {
   Clock,
   Crown,
   MapPin,
+  MessageCircle,
   Scale,
   Sparkles,
   TrendingUp,
@@ -18,6 +19,7 @@ import { ScoreRecorder } from "@/components/matches/score-recorder";
 import { ShareMatchResultButton } from "@/components/matches/share-result-button";
 import { getEloTier } from "@/components/ui/rank-tier-badge";
 import { MatchDetailSkeleton } from "@/components/ui/skeletons";
+import { getMatchConversation } from "@/lib/api/chat";
 import { getMatchDetail } from "@/lib/api/matches";
 import { requireSession } from "@/lib/auth/session";
 import { getSportMeta, isDoublesFormat } from "@/lib/sports";
@@ -65,7 +67,7 @@ function statusMeta(status: string, matchType: string) {
       };
     case "cancelled":
       return {
-        label: "Cancelled (No Elo Change)",
+        label: "Cancelled (No Rating Change)",
         tone: "bg-white/15 text-hero-fg border-white/20",
       };
     default:
@@ -82,7 +84,7 @@ async function MatchDetailContent({
   paramsPromise: Promise<{ id: string }>;
 }) {
   const [, { id }] = await Promise.all([requireSession(), paramsPromise]);
-  const detail = await getMatchDetail(id);
+  const [detail, chat] = await Promise.all([getMatchDetail(id), getMatchConversation(id)]);
 
   if (!detail) {
     return (
@@ -200,7 +202,7 @@ async function MatchDetailContent({
     isFinalized && winnerLabel && loserLabel
       ? `🏸 Fiero · ${isRanked ? "Ranked" : "Casual"} ${isDoubles ? "Doubles" : "Singles"} · ${profileName}\n👑 ${winnerLabel} def. ${loserLabel} (${scoreLine})${
           winnerTx
-            ? `\n⚡ ${isDoubles ? "Doubles Elo" : "Elo"}: +${winnerTx.rating_delta} each`
+            ? `\n⚡ ${isDoubles ? "Doubles rating" : "Rating"}: +${winnerTx.rating_delta} each`
             : ""
         }\n📍 ${match.venue_snapshot?.venue_name ?? "Colombo"}`
       : "";
@@ -229,6 +231,21 @@ async function MatchDetailContent({
             className="text-xs font-extrabold text-court-strong hover:underline"
           >
             View Group Session →
+          </Link>
+        ) : chat ? (
+          <Link
+            href={`/messages/${chat.id}`}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold ${
+              chat.can_post ? "btn-tactile-court" : "border border-border text-muted-foreground hover:bg-surface-muted"
+            }`}
+          >
+            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{chat.can_post ? "Open chat" : "View chat"}</span>
+            {chat.unread > 0 ? (
+              <span className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-smash px-1 text-[10px] font-black text-smash-fg tabular-nums">
+                {chat.unread > 9 ? "9+" : chat.unread}
+              </span>
+            ) : null}
           </Link>
         ) : null}
       </div>
@@ -294,7 +311,7 @@ async function MatchDetailContent({
                         <p className="text-[11px] text-hero-muted tabular-nums">
                           {tx
                             ? `${tx.rating_before} → ${tx.rating_after}`
-                            : `${p.current_rating} Elo`}
+                            : `${p.current_rating} rating`}
                         </p>
                       </div>
                     );
@@ -302,7 +319,7 @@ async function MatchDetailContent({
                 </div>
                 {isDoubles ? (
                   <p className="text-[10px] font-bold uppercase tracking-wider text-hero-muted tabular-nums">
-                    Team Avg {avgElo} Elo
+                    Team avg {avgElo}
                   </p>
                 ) : null}
                 {sideDelta !== undefined ? (
@@ -313,7 +330,7 @@ async function MatchDetailContent({
                         : "bg-smash text-smash-fg"
                     }`}
                   >
-                    {sideDelta >= 0 ? `+${sideDelta}` : sideDelta} Elo{isDoubles ? " each" : ""}
+                    {sideDelta >= 0 ? `+${sideDelta}` : sideDelta} pts{isDoubles ? " each" : ""}
                   </span>
                 ) : null}
               </div>
@@ -347,7 +364,7 @@ async function MatchDetailContent({
             <span className="font-extrabold text-volt flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
-                Ranked {isDoubles ? "Doubles " : ""}Elo Stakes (K={estK})
+                Ranked {isDoubles ? "Doubles " : ""}Rating Stakes (K={estK})
               </span>
             </span>
             <span className="text-hero-fg tabular-nums">
@@ -363,7 +380,7 @@ async function MatchDetailContent({
               <span className="inline-flex items-center gap-1.5 rounded-full bg-trophy px-3 py-1 text-xs font-extrabold text-[#141004]">
                 <Crown className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
-                  Tier Up! {tierUpInfo.name} reached {tierUpInfo.tier.name} ({tierUpInfo.after} Elo)
+                  Tier Up! {tierUpInfo.name} reached {tierUpInfo.tier.name} ({tierUpInfo.after})
                 </span>
               </span>
             ) : (
@@ -484,13 +501,13 @@ async function MatchDetailContent({
         />
       ) : null}
 
-      {/* Official Elo Rating Settlement Ledger */}
+      {/* Official Rating Settlement Ledger */}
       {txs.length > 0 ? (
         <section className="rally-card rounded-2xl border-court/35 p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <h2 className="text-sm font-bold flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-court shrink-0" aria-hidden="true" />
-              <span>Elo Rating Settlement (Immutable Ledger)</span>
+              <span>Rating Settlement (Immutable Ledger)</span>
             </h2>
             <span className="shrink-0 whitespace-nowrap text-[11px] text-muted-foreground font-mono">
               K={txs[0].k_factor} · {txs[0].algorithm_version}

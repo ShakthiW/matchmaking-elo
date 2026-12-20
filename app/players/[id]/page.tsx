@@ -148,7 +148,7 @@ async function PublicPlayerView({
       {/* Stats */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rally-card rounded-2xl p-4">
-          <p className="text-xs font-semibold text-muted-foreground">Singles Elo</p>
+          <p className="text-xs font-semibold text-muted-foreground">Singles rating</p>
           <p className="mt-1 text-2xl font-black tabular-nums">
             {rating.current_rating.toLocaleString()}
           </p>
@@ -157,7 +157,7 @@ async function PublicPlayerView({
           </p>
         </div>
         <div className="rally-card rounded-2xl p-4">
-          <p className="text-xs font-semibold text-muted-foreground">Doubles Elo</p>
+          <p className="text-xs font-semibold text-muted-foreground">Doubles rating</p>
           <p className="mt-1 text-2xl font-black tabular-nums text-court-strong">
             {(doublesRating?.current_rating ?? 1200).toLocaleString()}
           </p>

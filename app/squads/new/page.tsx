@@ -28,14 +28,14 @@ export default function NewSquadPage() {
 
       <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-sm">
         <p className="text-xs font-semibold uppercase tracking-wider text-court">
-          Saved Colombo Squad · Free Pilot
+          Saved Squad · Free Pilot
         </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight">
           Create a badminton squad
         </h1>
         <p className="mt-1 text-xs text-muted-foreground">
           Keep your regular court crew together, invite everyone in 1 tap when posting
-          weekly sessions, and track your internal Squad Elo Ladder.
+          weekly sessions, and track your internal Squad Ladder.
         </p>
         <div className="mt-6">
           <Suspense fallback={<FormFieldsSkeleton rows={2} />}>

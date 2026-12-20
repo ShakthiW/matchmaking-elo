@@ -29,12 +29,12 @@ export const metadata: Metadata = {
     template: "%s · Fiero",
   },
   description:
-    "Find matched opponents nearby, host 1-tap group sessions, record verified scores, and earn your Fiero Elo rating — launching with Badminton in Colombo.",
+    "Find matched opponents nearby, host 1-tap group sessions, record verified scores, and earn your Fiero rating in badminton, padel, pickleball and tennis.",
   applicationName: "Fiero",
   openGraph: {
     title: "Fiero — Play. Rank. Rise.",
     description:
-      "Find matched opponents, run 1-tap squad sessions, and earn your official Fiero Elo rating.",
+      "Find matched opponents, run 1-tap squad sessions, and earn your official Fiero rating.",
     siteName: "Fiero",
     type: "website",
   },
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Fiero — Play. Rank. Rise.",
     description:
-      "Find matched opponents, run 1-tap squad sessions, and earn your official Fiero Elo rating.",
+      "Find matched opponents, run 1-tap squad sessions, and earn your official Fiero rating.",
   },
 };
 

@@ -242,7 +242,7 @@ async function ProfileContent({
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rally-card rounded-2xl p-4">
             <p className="text-xs font-semibold text-muted-foreground">
-              {activeSportMeta.name} {isDoublesView ? "Doubles" : "Singles"} Elo
+              {activeSportMeta.name} {isDoublesView ? "Doubles" : "Singles"} rating
             </p>
             <p className="mt-1 text-2xl font-black tabular-nums">
               {activeElo.toLocaleString()}
@@ -395,7 +395,7 @@ async function ProfileContent({
         <div className="space-y-1 min-w-0">
           <h2 className="text-sm font-bold">Interactive Feature Guide &amp; Tour</h2>
           <p className="text-xs text-muted-foreground max-w-lg">
-            Need a refresher on Elo scoring, 1-tap Club Mixers, Knockout Brackets, or
+            Need a refresher on how ratings work, 1-tap Club Mixers, Knockout Brackets, or
             multi-sport rankings? Replay the 6-step interactive spotlight walkthrough anytime.
           </p>
         </div>

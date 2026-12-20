@@ -86,7 +86,7 @@ export async function adjustRatingAction(
   const reason = String(formData.get("reason") ?? "").trim();
 
   if (!userId || !Number.isFinite(delta) || delta === 0 || reason.length < 5) {
-    return { error: "Select a player, a non-zero Elo delta, and an audit reason (5+ chars)." };
+    return { error: "Select a player, a non-zero rating change, and an audit reason (5+ chars)." };
   }
 
   try {
@@ -105,7 +105,7 @@ export async function adjustRatingAction(
     revalidatePath("/ranks");
     revalidatePath("/profile");
     return {
-      success: `Audited Elo adjustment (${delta > 0 ? `+${delta}` : delta}) appended to ledger.`,
+      success: `Audited rating adjustment (${delta > 0 ? `+${delta}` : delta}) appended to ledger.`,
     };
   } catch {
     return { error: "Backend API unreachable." };

@@ -148,7 +148,7 @@ export function TournamentForm({
           >
             <p className="text-xs font-extrabold">{sportMeta.name} Singles (1v1)</p>
             <p className="text-[11px] opacity-80 mt-0.5">
-              Individual Elo-seeded bracket
+              Individual rating-seeded bracket
             </p>
           </button>
           <button
@@ -162,7 +162,7 @@ export function TournamentForm({
           >
             <p className="text-xs font-extrabold">{sportMeta.name} Doubles (2v2 Pairs)</p>
             <p className="text-[11px] opacity-80 mt-0.5">
-              Fixed pairs seeded by avg Doubles Elo
+              Fixed pairs seeded by avg doubles rating
             </p>
           </button>
         </div>
@@ -194,7 +194,7 @@ export function TournamentForm({
           ))}
         </div>
         <p className="text-[11px] text-muted-foreground">
-          Non-power-of-two turnouts automatically assign Round 1 Byes to top Elo seeds.
+          Non-power-of-two turnouts automatically assign Round 1 Byes to top seeds.
         </p>
       </div>
 
@@ -286,7 +286,7 @@ export function TournamentForm({
             defaultValue="ranked"
             className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-court"
           >
-            <option value="ranked">Ranked (Updates Official Elo)</option>
+            <option value="ranked">Ranked (Updates Official Rating)</option>
             <option value="casual">Casual Knockout (Unranked)</option>
           </select>
         </div>
@@ -355,7 +355,7 @@ export function TournamentForm({
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-1.5">
           <label htmlFor="tourn-min-elo" className="block text-xs font-semibold">
-            Min Elo <span className="text-muted-foreground">(opt)</span>
+            Min rating <span className="text-muted-foreground">(opt)</span>
           </label>
           <input
             id="tourn-min-elo"
@@ -367,7 +367,7 @@ export function TournamentForm({
         </div>
         <div className="space-y-1.5">
           <label htmlFor="tourn-max-elo" className="block text-xs font-semibold">
-            Max Elo <span className="text-muted-foreground">(opt)</span>
+            Max rating <span className="text-muted-foreground">(opt)</span>
           </label>
           <input
             id="tourn-max-elo"

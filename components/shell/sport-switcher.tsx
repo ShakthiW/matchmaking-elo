@@ -186,7 +186,7 @@ export function SportSwitcher({
                   <span className="min-w-0">
                     <span className="block leading-tight">{s.name}</span>
                     <span className="block text-[10px] font-medium text-muted-foreground">
-                      {s.defaultFormat === "doubles" ? "2v2 / 1v1 Elo" : "1v1 / 2v2 Elo"}
+                      {s.defaultFormat === "doubles" ? "2v2 / 1v1 ratings" : "1v1 / 2v2 ratings"}
                     </span>
                   </span>
                   {isSelected ? (

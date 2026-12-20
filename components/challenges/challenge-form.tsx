@@ -141,7 +141,7 @@ export function ChallengeForm({
             }}
             className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-court"
           >
-            <option value="ranked">Ranked (Updates Elo)</option>
+            <option value="ranked">Ranked (Updates Rating)</option>
             <option value="casual">Casual Practice (Unranked)</option>
           </select>
         </div>

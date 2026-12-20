@@ -129,35 +129,3 @@ export async function spawnNextSessionAction(sessionId: string): Promise<ActionS
   redirect(`/sessions/${data.session.id}`);
 }
 
-export async function postSessionMessageAction(
-  sessionId: string,
-  body: string
-): Promise<ActionState> {
-  const token = await getValidActionToken();
-  if (!token) redirect("/login");
-
-  const trimmed = body.trim();
-  if (!trimmed) return { error: "Enter a message before sending." };
-
-  try {
-    const res = await fetch(
-      `${API_BASE_URL}/v1/sessions/${encodeURIComponent(sessionId)}/messages`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ body: trimmed }),
-      }
-    );
-    if (!res.ok) {
-      return { error: await readAPIError(res, "Could not send logistics note.") };
-    }
-    revalidatePath(`/sessions/${sessionId}`);
-    return { success: "Sent" };
-  } catch {
-    return { error: "Backend API unreachable." };
-  }
-}
-

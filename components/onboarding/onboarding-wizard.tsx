@@ -56,8 +56,8 @@ const AVAILABILITY_SLOTS = [
 ] as const;
 
 const MATCH_PREFS = [
-  { value: "both", label: "Ranked & Casual", desc: "Open to Elo matches and practice" },
-  { value: "ranked", label: "Ranked Only", desc: "Competitive Elo singles" },
+  { value: "both", label: "Ranked & Casual", desc: "Open to ranked matches and practice" },
+  { value: "ranked", label: "Ranked Only", desc: "Competitive ranked matches" },
   { value: "casual", label: "Casual Practice", desc: "Unranked rallies & drills" },
 ] as const;
 
@@ -310,7 +310,7 @@ export function OnboardingWizard({
                 })}
               </div>
               <p className="text-[11px] text-muted-foreground">
-                We initialize your 1,200 Provisional Elo in every sport you pick. Switch or
+                We initialize your 1,200 provisional rating in every sport you pick. Switch or
                 add more anytime from the top-left sport dropdown.
               </p>
             </div>
@@ -335,7 +335,7 @@ export function OnboardingWizard({
             <div>
               <h2 className="text-base font-extrabold">Initial Skill Self-Assessment</h2>
               <p className="text-xs text-muted-foreground">
-                Everyone starts at <strong className="text-foreground tabular-nums">1,200 Elo</strong>{" "}
+                Everyone starts at <strong className="text-foreground tabular-nums">1,200</strong>{" "}
                 (provisional); this helps recommend balanced first opponents.
               </p>
             </div>
@@ -485,7 +485,7 @@ export function OnboardingWizard({
               </p>
             </div>
             <span className="rounded-xl bg-volt px-3 py-1.5 text-sm font-black text-volt-fg tabular-nums">
-              1,200 Elo
+              1,200
             </span>
           </div>
         </div>
@@ -508,7 +508,7 @@ export function OnboardingWizard({
         ) : (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <ShieldCheck className="h-4 w-4 text-court shrink-0" aria-hidden="true" />
-            <span>Initializes 1,200 Provisional Elo</span>
+            <span>Starts you at a 1,200 provisional rating</span>
           </div>
         )}
 

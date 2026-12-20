@@ -120,7 +120,7 @@ async function DiscoverWorkspace({
             <CheckCircle2 className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
             <span>
               <strong>Welcome to Fiero!</strong> Your player profile is active at{" "}
-              <strong className="tabular-nums">1,200 Provisional Elo</strong>. Challenge a
+              <strong className="tabular-nums">1,200 provisional rating</strong>. Challenge a
               player, join a Colombo group session, or post an open match below.
             </span>
           </div>
@@ -267,7 +267,7 @@ async function DiscoverWorkspace({
                       ) : null}
                       {p.elo_diff !== undefined ? (
                         <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground tabular-nums">
-                          {p.elo_diff >= 0 ? `+${p.elo_diff}` : p.elo_diff} Elo
+                          {p.elo_diff >= 0 ? `+${p.elo_diff}` : p.elo_diff} pts
                         </span>
                       ) : null}
                       <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground tabular-nums">
@@ -307,7 +307,7 @@ async function DiscoverWorkspace({
               <h2 className="text-sm font-bold">No upcoming Colombo sessions yet</h2>
               <p className="text-xs text-muted-foreground max-w-md mx-auto">
                 Start a session poll for your badminton group with 1-tap RSVP, auto
-                FIFO waitlist, Elo gating, and LKR court + shuttle cost splitting.
+                FIFO waitlist, rating limits, and LKR court + shuttle cost splitting.
               </p>
               <Link
                 href="/sessions/new"
@@ -438,7 +438,7 @@ async function DiscoverWorkspace({
               <Trophy className="mx-auto h-7 w-7 text-trophy" aria-hidden="true" />
               <h3 className="text-sm font-bold">No knockout tournaments listed yet</h3>
               <p className="text-xs text-muted-foreground max-w-md mx-auto">
-                Host an Elo-seeded 4, 8, 16, or 32-draw single-elimination bracket with
+                Host a rating-seeded 4, 8, 16, or 32-draw single-elimination bracket with
                 automatic top-seed byes and live match advancement.
               </p>
               <Link
@@ -550,7 +550,7 @@ async function DiscoverWorkspace({
               <h3 className="text-sm font-bold">No Colombo squads created yet</h3>
               <p className="text-xs text-muted-foreground max-w-md mx-auto">
                 Save your regular club crew (MBA, university, or weekly court group) to
-                invite everyone in 1 tap and run a private Squad Elo Ladder.
+                invite everyone in 1 tap and run a private Squad Ladder.
               </p>
               <Link
                 href="/squads/new"
@@ -639,7 +639,7 @@ async function DiscoverWorkspace({
                             : "bg-court-soft text-court-strong"
                         }`}
                       >
-                        {m.challenger_rating} Elo · {m.match_type}
+                        {m.challenger_rating} rating · {m.match_type}
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground">

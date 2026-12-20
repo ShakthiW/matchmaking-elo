@@ -71,7 +71,7 @@ export function SessionRSVPControls({
       setCopiedWA(true);
       emitToast({
         title: "WhatsApp poll copied!",
-        description: "Paste directly into your Colombo badminton group chat.",
+        description: "Paste directly into your group chat.",
         tone: "success",
       });
       setTimeout(() => setCopiedWA(false), 2500);
@@ -185,8 +185,8 @@ type MixerMode = "balanced" | "americano" | "king_of_court";
 const MIXER_MODES: Array<{ id: MixerMode; label: string; hint: string }> = [
   {
     id: "balanced",
-    label: "Elo Balanced",
-    hint: "Pairs #1+#4 vs #2+#3 for tightest team average Elo.",
+    label: "Rating Balanced",
+    hint: "Pairs #1+#4 vs #2+#3 for tightest team average rating.",
   },
   {
     id: "americano",
@@ -244,7 +244,7 @@ export function GenerateMatchesButton({
         emitToast({ title: "Pairing failed", description: res.error, tone: "error" });
       } else if (res.success) {
         emitToast({
-          title: isDoubles ? "Doubles Mixer Round Ready!" : "Courts paired by Elo!",
+          title: isDoubles ? "Doubles Mixer Round Ready!" : "Courts paired by rating!",
           description: res.success,
           tone: "celebrate",
         });

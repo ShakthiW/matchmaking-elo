@@ -17,16 +17,13 @@ import {
   PaymentToggleButton,
   SessionRSVPControls,
 } from "@/components/sessions/session-detail-client";
-import {
-  SessionLogisticsChat,
-  SpawnNextSessionButton,
-} from "@/components/sessions/session-chat";
+import { SpawnNextSessionButton } from "@/components/sessions/session-chat";
+import { SessionChatPanel } from "@/components/chat/session-chat-panel";
 import {
   AttendeeFeedbackForm,
   OrganizerFeedbackCard,
 } from "@/components/sessions/session-feedback-panel";
 import { SessionDetailSkeleton } from "@/components/ui/skeletons";
-import { getSessionMessages } from "@/lib/api/groups";
 import { getSessionFeedbackSummary } from "@/lib/api/leaderboards";
 import { getSessionDetail } from "@/lib/api/matchmaking";
 import { requireSession } from "@/lib/auth/session";
@@ -76,10 +73,9 @@ async function SessionDetailView({
     viewer.rsvp_status === "confirmed" ||
     viewer.rsvp_status === "waitlisted";
 
-  const [feedbackSummary, chatMessages] = await Promise.all([
-    viewer.is_organizer ? getSessionFeedbackSummary(session.id) : Promise.resolve(null),
-    canSeeChat ? getSessionMessages(session.id) : Promise.resolve(null),
-  ]);
+  const feedbackSummary = viewer.is_organizer
+    ? await getSessionFeedbackSummary(session.id)
+    : null;
   const fillPct = Math.min(
     100,
     Math.round((confirmed.length / Math.max(session.max_players, 1)) * 100)
@@ -130,7 +126,7 @@ async function SessionDetailView({
             ) : null}
             {session.min_elo || session.max_elo ? (
               <span className="rounded-full border border-volt/40 px-2.5 py-0.5 text-[11px] font-bold text-volt tabular-nums">
-                Elo {session.min_elo ?? "Any"} – {session.max_elo ?? "Any"}
+                Rating {session.min_elo ?? "Any"} – {session.max_elo ?? "Any"}
               </span>
             ) : null}
           </div>
@@ -285,7 +281,7 @@ async function SessionDetailView({
                       {idx + 1}. {p.display_name}
                     </Link>
                     <p className="text-xs text-muted-foreground flex items-center gap-2 tabular-nums">
-                      <span>{p.current_rating} Elo</span>
+                      <span>{p.current_rating} rating</span>
                       <span>·</span>
                       <span className="inline-flex items-center gap-1">
                         <ShieldCheck className="h-3 w-3 text-court" aria-hidden="true" />
@@ -344,7 +340,7 @@ async function SessionDetailView({
                     #{p.waitlist_position ?? idx + 1} {p.display_name}
                   </Link>
                   <span className="text-muted-foreground tabular-nums">
-                    {p.current_rating} Elo
+                    {p.current_rating} rating
                   </span>
                 </li>
               ))}
@@ -353,7 +349,7 @@ async function SessionDetailView({
         </section>
       </div>
 
-      {/* Club Mixer & Elo-Balanced Session Matchups */}
+      {/* Club Mixer & Rating-Balanced Session Matchups */}
       <section className="rally-card rounded-2xl p-5 space-y-4">
         <div>
           <h2 className="text-sm font-bold flex items-center gap-2">
@@ -361,7 +357,7 @@ async function SessionDetailView({
             <span>Club Mixer &amp; Court Matchups ({detail.matches.length})</span>
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Generate Elo-balanced Singles or Doubles (Balanced, Americano Rotating Partners,
+            Generate rating-balanced Singles or Doubles (Balanced, Americano Rotating Partners,
             or King of the Court) with fair bench rotation and instant BWF score recording.
           </p>
         </div>
@@ -442,8 +438,10 @@ async function SessionDetailView({
       </section>
 
       {/* Scoped Session Logistics Chat (confirmed/waitlisted attendees & organizers only) */}
-      {canSeeChat && chatMessages !== null ? (
-        <SessionLogisticsChat sessionId={session.id} messages={chatMessages} />
+      {canSeeChat ? (
+        <Suspense fallback={<div className="h-[28rem] animate-pulse rounded-2xl bg-surface-muted" aria-hidden="true" />}>
+          <SessionChatPanel sessionId={session.id} />
+        </Suspense>
       ) : (
         <section className="rounded-2xl border border-dashed border-border bg-surface/60 p-5 flex items-start gap-3">
           <Lock className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" aria-hidden="true" />

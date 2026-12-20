@@ -17,13 +17,13 @@ export const FIERO_TOUR_STEPS: TourStep[] = [
   {
     id: "welcome",
     eyebrow: "Welcome to Fiero",
-    title: "Your multi-sport Elo arena",
+    title: "Your multi-sport rating arena",
     description:
-      "Every signed-up player starts at 1,200 Provisional Elo. Play verified Singles or Doubles across Badminton, Padel, Pickleball, and Tennis to climb Colombo and National ladders.",
+      "Every signed-up player starts at a 1,200 provisional rating. Play verified Singles or Doubles across Badminton, Padel, Pickleball, and Tennis to climb city and national ladders.",
     scene: "welcome",
     targets: ["home-elo", "nav-home"],
     tips: [
-      "Independent Elo ratings for each sport & format",
+      "Independent ratings for each sport & format",
       "Provisional first 10 matches converge fast",
     ],
     ctaLabel: "Go to Home",
@@ -34,11 +34,11 @@ export const FIERO_TOUR_STEPS: TourStep[] = [
     eyebrow: "Step 2 · Matchmaking",
     title: "Find opponents & 1-tap sessions",
     description:
-      "Open Discover to find compatible opponents near your Colombo playing zones, RSVP to group session polls with automatic FIFO waitlists, and split court + shuttle costs in LKR.",
+      "Open Discover to find compatible opponents near your playing zones, RSVP to group session polls with automatic FIFO waitlists, and split court + shuttle costs in LKR.",
     scene: "discover",
     targets: ["nav-discover"],
     tips: [
-      "Weighted compatibility score by Elo, distance & schedule",
+      "Weighted compatibility score by rating, distance & schedule",
       "Zero home addresses shared — public courts & zones only",
     ],
     ctaLabel: "Open Discover",
@@ -49,7 +49,7 @@ export const FIERO_TOUR_STEPS: TourStep[] = [
     eyebrow: "Step 3 · Social & Knockouts",
     title: "Host Club Mixers & Tournaments",
     description:
-      "Launch a Group Session Poll with Balanced, Americano (zero repeat partners), or King of the Court 2v2 pairings — or run an Elo-seeded 4 to 32-draw Knockout Tournament with auto-advancing brackets.",
+      "Launch a Group Session Poll with Balanced, Americano (zero repeat partners), or King of the Court 2v2 pairings — or run a rating-seeded 4 to 32-draw Knockout Tournament with auto-advancing brackets.",
     scene: "mixers",
     targets: ["discover-ctas", "nav-discover"],
     tips: [
@@ -64,11 +64,11 @@ export const FIERO_TOUR_STEPS: TourStep[] = [
     eyebrow: "Step 4 · Verified Scoring",
     title: "Record & mutually confirm scores",
     description:
-      "Manage direct invitations and active fixtures in Matches. Enter scores using official rules (BWF 3×15, 3×21, Padel/Tennis sets, Pickleball) — once your opponent confirms, zero-sum Elo updates instantly.",
+      "Manage direct invitations and active fixtures in Matches. Enter scores using official rules (BWF 3×15, 3×21, Padel/Tennis sets, Pickleball) — once your opponent confirms, your rating updates instantly.",
     scene: "matches",
     targets: ["nav-matches"],
     tips: [
-      "Opposing-side confirmation protects Elo integrity",
+      "Opposing-side confirmation protects rating integrity",
       "Disputed scores freeze ratings for admin review",
     ],
     ctaLabel: "Open Matches",
@@ -83,7 +83,7 @@ export const FIERO_TOUR_STEPS: TourStep[] = [
     scene: "ranks",
     targets: ["nav-ranks"],
     tips: [
-      "Shared ranks awarded automatically on Elo ties",
+      "Shared ranks awarded automatically on rating ties",
       "Spot nearby rivals within your tier to challenge",
     ],
     ctaLabel: "View Leaderboards",
@@ -94,7 +94,7 @@ export const FIERO_TOUR_STEPS: TourStep[] = [
     eyebrow: "Step 6 · Identity & Help",
     title: "Your player card, alerts & guide",
     description:
-      "Check your multi-sport Elo progression graphs, match history, and privacy settings in Profile. Watch Notifications for score confirmations — and tap Guide & Tour anytime to replay this walkthrough.",
+      "Check your multi-sport rating graphs, match history, and privacy settings in Profile. Watch Notifications for score confirmations — and tap Guide & Tour anytime to replay this walkthrough.",
     scene: "profile",
     targets: ["nav-profile", "nav-guide"],
     tips: [

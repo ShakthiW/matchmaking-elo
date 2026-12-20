@@ -25,7 +25,7 @@ const SCENE_META: Record<TourSceneId, { badge: string; duration: string }> = {
   welcome: { badge: "ARENA PREVIEW", duration: "0:06" },
   discover: { badge: "MATCHMAKING DEMO", duration: "0:05" },
   mixers: { badge: "MIXER & BRACKET DEMO", duration: "0:06" },
-  matches: { badge: "ELO SCORING DEMO", duration: "0:05" },
+  matches: { badge: "RATING DEMO", duration: "0:05" },
   ranks: { badge: "LADDER CLIMB DEMO", duration: "0:05" },
   profile: { badge: "PLAYER CARD DEMO", duration: "0:05" },
 };
@@ -78,10 +78,10 @@ function WelcomeScene() {
         </div>
       </div>
 
-      {/* Live Elo Bar */}
+      {/* Live Rating Bar */}
       <div className="rounded-xl bg-white/8 border border-white/12 px-3 py-2 space-y-1.5">
         <div className="flex items-center justify-between text-[11px]">
-          <span className="font-bold text-hero-muted">Official Elo Progression</span>
+          <span className="font-bold text-hero-muted">Official Rating Progression</span>
           <span className="fiero-anim-delta rounded-md bg-volt px-1.5 py-0.5 text-[10px] font-black text-volt-fg tabular-nums">
             1,200 → 1,248 (+48)
           </span>
@@ -128,7 +128,7 @@ function DiscoverScene() {
             </span>
           </div>
           <p className="mt-0.5 text-[10px] text-hero-muted truncate">
-            Colombo 07 · 1,240 Elo · ~2.1 km
+            Colombo 07 · 1,240 rating · ~2.1 km
           </p>
         </div>
 
@@ -154,7 +154,7 @@ function MixersScene() {
       <div className="flex items-center justify-between text-[10px]">
         <span className="inline-flex items-center gap-1 rounded-full bg-trophy/25 border border-trophy/50 px-2 py-0.5 font-extrabold text-trophy">
           <Trophy className="h-3 w-3" aria-hidden="true" />
-          Elo-Seeded Knockout
+          Rating-Seeded Knockout
         </span>
         <span className="rounded-full bg-white/10 px-2 py-0.5 font-bold text-hero-muted">
           Americano · 2v2
@@ -235,7 +235,7 @@ function MatchesScene() {
       </div>
 
       <p className="text-[10px] text-hero-muted">
-        Zero-sum Elo settles the instant your opponent confirms the score.
+        Your rating updates the instant your opponent confirms the score.
       </p>
     </div>
   );
@@ -246,7 +246,7 @@ function RanksScene() {
     <div className="relative flex h-full w-full flex-col justify-between p-3.5 text-hero-fg">
       <div className="flex items-center justify-between text-[10px]">
         <span className="font-extrabold uppercase tracking-wider text-volt">
-          Colombo · National Ladder
+          City · National Ladder
         </span>
         <span className="rounded-full bg-white/10 px-2 py-0.5 font-bold text-hero-muted">
           Singles · Doubles
@@ -260,7 +260,7 @@ function RanksScene() {
             <span className="text-xs font-black">You · #1</span>
           </div>
           <span className="rounded-md bg-volt px-1.5 py-0.5 text-[10px] font-black text-volt-fg tabular-nums">
-            1,342 Elo ↑
+            1,342 ↑
           </span>
         </div>
 
@@ -271,7 +271,7 @@ function RanksScene() {
       </div>
 
       <p className="text-[10px] text-hero-muted">
-        Independent Elo pools per sport &amp; format — Badminton, Padel, Pickleball &amp; Tennis.
+        Independent rating pools per sport &amp; format — Badminton, Padel, Pickleball &amp; Tennis.
       </p>
     </div>
   );
@@ -282,11 +282,11 @@ function ProfileScene() {
     <div className="relative flex h-full w-full flex-col justify-between p-3.5 text-hero-fg">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-extrabold text-volt">
-          Dual-Elo &amp; Live Alerts
+          Dual Ratings &amp; Live Alerts
         </span>
         <span className="fiero-anim-delta inline-flex items-center gap-1 rounded-full bg-smash px-2 py-0.5 text-[10px] font-extrabold text-white">
           <BellRing className="h-3 w-3" aria-hidden="true" />
-          +22 Elo Confirmed
+          +22 Rating Confirmed
         </span>
       </div>
 
@@ -317,7 +317,7 @@ function ProfileScene() {
       </div>
 
       <div className="flex items-center justify-between text-[10px] text-hero-muted">
-        <span>Peak Elo · Win Streak · Reliability</span>
+        <span>Peak Rating · Win Streak · Reliability</span>
         <span className="font-bold text-hero-fg">100% Reliable</span>
       </div>
     </div>

@@ -106,7 +106,7 @@ export async function registerTournamentAction(
     }
     revalidatePath(`/tournaments/${slugOrId}`);
     revalidatePath("/discover");
-    return { success: "Registered! Your Elo seed is locked in." };
+    return { success: "Registered! Your seed is locked in." };
   } catch {
     return { error: "Could not reach Fiero API." };
   }
@@ -161,7 +161,7 @@ export async function startTournamentAction(
     revalidatePath("/discover");
     revalidatePath("/matches");
     return {
-      success: `Elo-seeded ${data.bracket_size ?? ""}-draw bracket is LIVE (${data.entrants ?? 0} entrants)!`,
+      success: `Rating-seeded ${data.bracket_size ?? ""}-draw bracket is LIVE (${data.entrants ?? 0} entrants)!`,
     };
   } catch {
     return { error: "Could not reach Fiero API." };

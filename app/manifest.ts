@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Fiero — Competitive Sports Elo & Matchmaking",
+    name: "Fiero — Sports Ratings & Matchmaking",
     short_name: "Fiero",
     description:
-      "Find matched opponents nearby, host 1-tap group sessions, record verified scores, and earn your Fiero Elo rating — launching with Badminton in Colombo.",
+      "Find matched opponents nearby, host 1-tap group sessions, record verified scores, and earn your Fiero rating in badminton, padel, pickleball and tennis.",
     start_url: "/app",
     display: "standalone",
     background_color: "#061116",

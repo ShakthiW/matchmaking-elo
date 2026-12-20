@@ -3,7 +3,8 @@
 **Fiero** *(Italian / game-psychology: the electric rush of triumph after conquering a hard-fought challenge)* is a global all-sports competitive Elo & social matchmaking platform — launching with **Badminton in Colombo** and expanding across racket, court, and competitive sports worldwide.
 
 - **Tagline:** *Play. Rank. Rise.*
-- **Community Shorthand:** *"What's your Fiero Elo?"* · *"Log it on Fiero!"*
+- **Community Shorthand:** *"What's your Fiero rating?"* · *"Log it on Fiero!"*
+- **Wording:** players see "rating", never "Elo". See `docs/prd.md` section 0.1.
 - **Recommended Global Domains:** `joinfiero.com` / `usefiero.com`
 
 ---

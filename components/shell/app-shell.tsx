@@ -7,12 +7,14 @@ import {
   Bell,
   Compass,
   Home,
+  MessageCircle,
   Swords,
   Trophy,
   User,
 } from "lucide-react";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { TourProvider, TourTriggerButton } from "@/components/tour/tour-provider";
+import { RealtimeProvider, UnreadMessagesBadge } from "@/components/chat/realtime-provider";
 
 const NAV_ITEMS = [
   { href: "/app", label: "Home", icon: Home, tourId: "nav-home" },
@@ -157,112 +159,133 @@ function AppShellInner({
   }
 
   return (
-    <TourProvider>
-      <div className="min-h-dvh bg-background text-foreground flex flex-col md:flex-row">
-        {/* Desktop Sidebar */}
-        <aside
-          aria-label="Primary navigation"
-          className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 border-r border-border bg-surface px-4 py-5"
-        >
-          <div className="flex items-center gap-3 px-2 pb-5 mb-4 border-b border-border">
-            <Link
-              href="/app"
-              aria-label="Fiero Home"
-              className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-court"
-            >
-              <BrandMark size="md" />
-            </Link>
-            <div className="leading-tight min-w-0">
+    <RealtimeProvider>
+      <TourProvider>
+        <div className="min-h-dvh bg-background text-foreground flex flex-col md:flex-row">
+          {/* Desktop Sidebar */}
+          <aside
+            aria-label="Primary navigation"
+            className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 border-r border-border bg-surface px-4 py-5"
+          >
+            <div className="flex items-center gap-3 px-2 pb-5 mb-4 border-b border-border">
               <Link
                 href="/app"
-                className="block text-sm font-black italic tracking-wide uppercase hover:text-court-strong transition-colors"
+                aria-label="Fiero Home"
+                className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-court"
               >
-                FIERO
+                <BrandMark size="md" />
               </Link>
-              {sportSwitcher ?? (
-                <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-volt px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-volt-fg">
-                  Badminton · S1
-                </span>
-              )}
-            </div>
-          </div>
-
-          <DesktopNavList pathname={pathname} matchesBadge={matchesBadge} />
-
-          <div className="mt-6 space-y-2.5">
-            <Link
-              href="/notifications"
-              data-tour="nav-notifications"
-              className="flex items-center justify-between rounded-xl border border-border bg-background/70 px-3.5 py-2.5 text-xs font-semibold text-foreground hover:border-court/40 hover:bg-surface-muted transition-colors"
-            >
-              <span className="flex items-center gap-2.5">
-                <Bell className="h-4 w-4 text-court shrink-0" aria-hidden="true" />
-                <span>Notifications</span>
-              </span>
-              <span className="flex items-center gap-1.5">
-                {notificationBadge}
-              </span>
-            </Link>
-
-            <TourTriggerButton variant="sidebar" />
-
-            <div className="rounded-2xl rally-hero p-3.5 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <p className="font-bold text-hero-fg">Colombo Arena</p>
+              <div className="leading-tight min-w-0">
+                <Link
+                  href="/app"
+                  className="block text-sm font-black italic tracking-wide uppercase hover:text-court-strong transition-colors"
+                >
+                  FIERO
+                </Link>
+                {sportSwitcher ?? (
+                  <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-volt px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-volt-fg">
+                    Badminton · S1
+                  </span>
+                )}
               </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-hero-muted">
-                Badminton, Padel, Pickleball &amp; Tennis Elo. Members only.
-              </p>
             </div>
-          </div>
-        </aside>
 
-        {/* Main Content Area */}
-        <div className="flex-1 flex flex-col md:pl-64">
-          {/* Mobile Top Bar */}
-          <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface/90 backdrop-blur-md px-4 py-2.5 md:hidden">
-            <Link href="/app" className="flex items-center gap-2.5">
-              <BrandMark size="sm" />
-              <span className="text-sm font-black italic tracking-wide uppercase">
-                FIERO
-              </span>
-            </Link>
-            <div className="flex items-center gap-2">
-              <TourTriggerButton variant="mobile-icon" />
+            <DesktopNavList pathname={pathname} matchesBadge={matchesBadge} />
+
+            <div className="mt-6 space-y-2.5">
+              <Link
+                href="/messages"
+                aria-current={isRouteActive(pathname, "/messages") ? "page" : undefined}
+                className="flex items-center justify-between rounded-xl border border-border bg-background/70 px-3.5 py-2.5 text-xs font-semibold text-foreground hover:border-court/40 hover:bg-surface-muted transition-colors"
+              >
+                <span className="flex items-center gap-2.5">
+                  <MessageCircle className="h-4 w-4 text-court shrink-0" aria-hidden="true" />
+                  <span>Messages</span>
+                </span>
+                <UnreadMessagesBadge />
+              </Link>
               <Link
                 href="/notifications"
                 data-tour="nav-notifications"
-                aria-label="Notifications"
-                className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface-muted text-foreground hover:border-court/40"
+                className="flex items-center justify-between rounded-xl border border-border bg-background/70 px-3.5 py-2.5 text-xs font-semibold text-foreground hover:border-court/40 hover:bg-surface-muted transition-colors"
               >
-                <Bell className="h-4 w-4" aria-hidden="true" />
-                {mobileNotificationBadge}
-              </Link>
-              {mobileSportSwitcher ?? (
-                <span className="rounded-full bg-volt px-2.5 py-1 text-[11px] font-extrabold text-volt-fg">
-                  Badminton · S1
+                <span className="flex items-center gap-2.5">
+                  <Bell className="h-4 w-4 text-court shrink-0" aria-hidden="true" />
+                  <span>Notifications</span>
                 </span>
-              )}
+                <span className="flex items-center gap-1.5">
+                  {notificationBadge}
+                </span>
+              </Link>
+
+              <TourTriggerButton variant="sidebar" />
+
+              <div className="rounded-2xl rally-hero p-3.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-bold text-hero-fg">Fiero Arena</p>
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-hero-muted">
+                  Badminton, padel, pickleball &amp; tennis ratings.
+                </p>
+              </div>
             </div>
-          </header>
+          </aside>
 
-          <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-6 pb-24 md:px-8 md:py-8 md:pb-10">
-            <ViewTransition>{children}</ViewTransition>
-          </main>
+          {/* Main Content Area */}
+          <div className="flex-1 flex flex-col md:pl-64">
+            {/* Mobile Top Bar */}
+            <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface/90 backdrop-blur-md px-4 py-2.5 md:hidden">
+              <Link href="/app" className="flex items-center gap-2.5">
+                <BrandMark size="sm" />
+                <span className="text-sm font-black italic tracking-wide uppercase">
+                  FIERO
+                </span>
+              </Link>
+              <div className="flex items-center gap-2">
+                <TourTriggerButton variant="mobile-icon" />
+                <Link
+                  href="/messages"
+                  aria-label="Messages"
+                  className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface-muted text-foreground hover:border-court/40"
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  <UnreadMessagesBadge compact />
+                </Link>
+                <Link
+                  href="/notifications"
+                  data-tour="nav-notifications"
+                  aria-label="Notifications"
+                  className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface-muted text-foreground hover:border-court/40"
+                >
+                  <Bell className="h-4 w-4" aria-hidden="true" />
+                  {mobileNotificationBadge}
+                </Link>
+                {mobileSportSwitcher ?? (
+                  <span className="rounded-full bg-volt px-2.5 py-1 text-[11px] font-extrabold text-volt-fg">
+                    Badminton · S1
+                  </span>
+                )}
+              </div>
+            </header>
+
+            <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-6 pb-24 md:px-8 md:py-8 md:pb-10">
+              <ViewTransition>{children}</ViewTransition>
+            </main>
+          </div>
+
+          {/* Mobile Bottom 5-Tab Bar */}
+          <nav
+            aria-label="Mobile navigation"
+            className="fixed bottom-0 inset-x-0 z-40 border-t border-border bg-surface/95 backdrop-blur-md md:hidden"
+          >
+            <MobileNavList
+              pathname={pathname}
+              mobileMatchesBadge={mobileMatchesBadge}
+            />
+          </nav>
         </div>
-
-        {/* Mobile Bottom 5-Tab Bar */}
-        <nav
-          aria-label="Mobile navigation"
-          className="fixed bottom-0 inset-x-0 z-40 border-t border-border bg-surface/95 backdrop-blur-md md:hidden"
-        >
-          <MobileNavList
-            pathname={pathname}
-            mobileMatchesBadge={mobileMatchesBadge}
-          />
-        </nav>
-      </div>
-    </TourProvider>
+      </TourProvider>
+    </RealtimeProvider>
   );
 }
 

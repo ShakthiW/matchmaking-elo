@@ -135,7 +135,7 @@ async function TournamentDetailView({
             ) : null}
             {t.min_elo || t.max_elo ? (
               <span className="rounded-full border border-volt/40 px-2.5 py-0.5 text-[11px] font-bold text-volt tabular-nums">
-                Elo {t.min_elo ?? "Any"} – {t.max_elo ?? "Any"}
+                Rating {t.min_elo ?? "Any"} – {t.max_elo ?? "Any"}
               </span>
             ) : null}
           </div>
@@ -172,7 +172,7 @@ async function TournamentDetailView({
                   {champion.entry_name}
                   {champion.seed_number ? (
                     <span className="ml-2 text-xs font-bold text-hero-muted">
-                      (Seed #{champion.seed_number} · {champion.seed_rating} Elo)
+                      (Seed #{champion.seed_number} · {champion.seed_rating} rating)
                     </span>
                   ) : null}
                 </p>
@@ -225,7 +225,7 @@ async function TournamentDetailView({
               {entrants.length} / {t.max_entrants}{" "}
               {isDoubles ? "pairs" : "entrants"} registered
             </span>
-            <span className="text-hero-muted">Single Elimination · Elo Seeded</span>
+            <span className="text-hero-muted">Single Elimination · Rating Seeded</span>
           </div>
           <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/15">
             <div
@@ -263,7 +263,7 @@ async function TournamentDetailView({
             <span>Knockout Bracket</span>
           </h2>
           <span className="text-xs text-muted-foreground">
-            Confirmed match scores auto-advance winners &amp; settle Elo
+            Confirmed match scores auto-advance winners &amp; update ratings
           </span>
         </div>
 
@@ -281,14 +281,14 @@ async function TournamentDetailView({
           <Users className="h-4 w-4 text-court" aria-hidden="true" />
           <span>
             {t.status === "registration_open"
-              ? `Registered ${isDoubles ? "Pairs" : "Players"} — Projected Elo Seeds (${entrants.length})`
-              : `Official Elo Seeds (${entrants.length})`}
+              ? `Registered ${isDoubles ? "Pairs" : "Players"} — Projected Seeds (${entrants.length})`
+              : `Official Seeds (${entrants.length})`}
           </span>
         </h2>
 
         {entrants.length === 0 ? (
           <p className="text-xs text-muted-foreground py-4">
-            No entrants yet. Be the #1 seed in this Colombo knockout draw!
+            No entrants yet. Be the #1 seed in this knockout draw!
           </p>
         ) : (
           <ul className="divide-y divide-border">
@@ -315,7 +315,7 @@ async function TournamentDetailView({
                       {e.entry_name}
                     </Link>
                     <p className="text-[11px] text-muted-foreground tabular-nums">
-                      Seed Rating: {e.seed_rating} Elo
+                      Seed rating: {e.seed_rating}
                     </p>
                   </div>
                 </div>

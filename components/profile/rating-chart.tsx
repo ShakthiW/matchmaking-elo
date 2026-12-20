@@ -69,7 +69,7 @@ export function RatingChart({
 
       {points.length === 0 ? (
         <p className="text-xs text-muted-foreground py-4">
-          Starting at 1,200 Elo. Complete your first mutually confirmed ranked match to
+          Starting at 1,200. Complete your first mutually confirmed ranked match to
           plot your rating progression curve.
         </p>
       ) : (
@@ -77,7 +77,7 @@ export function RatingChart({
           <svg
             viewBox={`0 0 ${width} ${height}`}
             role="img"
-            aria-label={`Elo rating progression chart currently at ${currentRating}`}
+            aria-label={`Rating progression chart currently at ${currentRating}`}
             className="w-full h-auto overflow-visible"
           >
             <defs>
@@ -128,7 +128,7 @@ export function RatingChart({
                 }
                 strokeWidth="1.8"
               >
-                <title>{`${c.label}: ${c.rating} Elo`}</title>
+                <title>{`${c.label}: ${c.rating}`}</title>
               </circle>
             ))}
           </svg>

@@ -76,7 +76,7 @@ export function SquadMembershipButton({
       <ConfirmDialog
         open={confirmLeaveOpen}
         title="Leave this Colombo squad?"
-        description="You will be removed from the Squad Elo Ladder and stop receiving 1-tap squad session invites."
+        description="You will be removed from the Squad Ladder and stop receiving 1-tap squad session invites."
         confirmLabel="Leave Squad"
         cancelLabel="Stay in Squad"
         tone="danger"

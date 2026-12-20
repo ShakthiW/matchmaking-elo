@@ -184,7 +184,7 @@ async function LeaderboardContent({
           </div>
           <div className="text-right tabular-nums">
             <span className="block text-lg font-black text-hero-fg">
-              {data.my_entry.current_rating.toLocaleString()} Elo
+              {data.my_entry.current_rating.toLocaleString()} rating
             </span>
             <span className="text-[11px] text-volt font-bold">
               {data.my_entry.wins}W–{data.my_entry.losses}L ({data.my_entry.win_percentage}%)
@@ -201,14 +201,14 @@ async function LeaderboardContent({
             Partnerships are ranked together as a team (e.g.{" "}
             <span className="font-semibold text-foreground">#1 Partner A / Partner B</span>,{" "}
             <span className="font-semibold text-foreground">#2 Partner C / Partner D</span>
-            ). Tied {sportMeta.name} Doubles pair Elo ratings share the same rank, and pairs
+            ). Tied {sportMeta.name} Doubles pair ratings share the same rank, and pairs
             graduate to <span className="font-semibold text-foreground">Established</span>{" "}
             after 10 confirmed ranked matches together.
           </p>
         ) : (
           <p>
             <strong className="text-foreground">Shared Competition Ranking:</strong> Tied{" "}
-            {sportMeta.name} Singles Elo ratings share the same rank. Players graduate from{" "}
+            {sportMeta.name} Singles ratings share the same rank. Players graduate from{" "}
             <span className="font-semibold text-foreground">Provisional</span> to{" "}
             <span className="font-semibold text-foreground">Established</span> after 10
             confirmed ranked {sportMeta.name.toLowerCase()} singles matches.
@@ -241,7 +241,7 @@ async function LeaderboardContent({
                     {isDoubles ? "Doubles Pair" : "Player"}
                   </th>
                   <th className="py-3 px-3 font-bold text-right">
-                    {isDoubles ? "Pair Elo" : "Elo"}
+                    {isDoubles ? "Pair rating" : "Rating"}
                   </th>
                   <th className="py-3 px-3 font-bold text-right hidden sm:table-cell">
                     Matches
@@ -377,13 +377,13 @@ export default function RanksPage({
             Leaderboards
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Separate Elo ladders for Badminton, Padel, Pickleball &amp; Tennis — Singles
+            Separate rating ladders for Badminton, Padel, Pickleball &amp; Tennis — Singles
             and Doubles — powered by PostgreSQL + Redis Sorted Sets.
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-trophy-soft px-3 py-1.5 text-xs font-extrabold text-trophy">
           <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>4 Sports · Zero-Sum Elo</span>
+          <span>4 Sports · Zero-Sum Ratings</span>
         </span>
       </div>
 

@@ -87,7 +87,7 @@ async function PilotSnapshotCards({
       <div className="rally-card rounded-2xl p-5 flex flex-col justify-between gap-2">
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            Starting {activeSportMeta.name} Elo
+            Starting {activeSportMeta.name} rating
           </p>
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-court-soft text-court-strong">
             <Trophy className="h-3.5 w-3.5" aria-hidden="true" />

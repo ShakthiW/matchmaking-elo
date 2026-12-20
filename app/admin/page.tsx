@@ -34,8 +34,8 @@ async function AdminContent() {
         <Lock className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
         <h1 className="text-lg font-bold">Restricted — Administrators Only</h1>
         <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-          Sign in with an administrator account to access dispute moderation, audited Elo
-          adjustments, and Colombo pilot KPIs.
+          Sign in with an administrator account to access dispute moderation, audited rating
+          adjustments, and pilot KPIs.
         </p>
         <div className="flex flex-wrap justify-center gap-2 pt-1">
           <Link
@@ -69,7 +69,7 @@ async function AdminContent() {
         <RebuildRedisButton />
       </div>
 
-      {/* Colombo Pilot KPIs */}
+      {/* Pilot KPIs */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-2xl border border-border bg-surface p-4">
           <p className="text-xs text-muted-foreground">Onboarded Players</p>

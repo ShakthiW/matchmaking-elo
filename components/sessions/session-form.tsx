@@ -255,7 +255,7 @@ export function SessionForm({
           >
             <p className="text-xs font-extrabold">{sportMeta.name} Singles (1v1)</p>
             <p className="text-[11px] opacity-80 mt-0.5">
-              Elo-balanced 1v1 ladder courts
+              Rating-balanced 1v1 ladder courts
             </p>
           </button>
           <button
@@ -330,7 +330,7 @@ export function SessionForm({
             defaultValue="ranked"
             className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-court"
           >
-            <option value="ranked">Ranked (Elo Eligible)</option>
+            <option value="ranked">Ranked (Counts for Rating)</option>
             <option value="casual">Casual Social</option>
           </select>
         </div>
@@ -393,7 +393,7 @@ export function SessionForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <label htmlFor="sess-min-elo" className="block text-xs font-medium">
-            Min Elo gate <span className="text-muted-foreground">(optional)</span>
+            Min rating <span className="text-muted-foreground">(optional)</span>
           </label>
           <input
             id="sess-min-elo"
@@ -405,7 +405,7 @@ export function SessionForm({
         </div>
         <div className="space-y-1.5">
           <label htmlFor="sess-max-elo" className="block text-xs font-medium">
-            Max Elo gate <span className="text-muted-foreground">(optional)</span>
+            Max rating <span className="text-muted-foreground">(optional)</span>
           </label>
           <input
             id="sess-max-elo"
