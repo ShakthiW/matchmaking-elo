@@ -82,12 +82,16 @@ export async function registerAction(
   const dob = String(formData.get("dob") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
   const pdpaConsent = formData.get("pdpa_consent") === "on";
+  const ageConfirmed = formData.get("age_confirm") === "on";
   const pickedSports = sanitizeSportsList(
     formData.getAll("preferred_sports").map(String)
   );
 
   if (!email || !password || !dob) {
     return { error: "Email, password, and date of birth are required." };
+  }
+  if (!ageConfirmed) {
+    return { error: "Please tick the box to confirm you're 18 or older." };
   }
   if (!pdpaConsent) {
     return {

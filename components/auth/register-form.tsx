@@ -72,7 +72,7 @@ export function RegisterForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <label htmlFor="reg-dob" className="block text-xs font-medium">
-            Date of birth <span className="text-court">(18+ required)</span>
+            Date of birth
           </label>
           <input
             id="reg-dob"
@@ -141,13 +141,22 @@ export function RegisterForm() {
       <div className="rounded-xl border border-border bg-surface-muted/60 p-3.5 text-xs text-muted-foreground space-y-2.5">
         <div className="flex items-center gap-1.5 font-medium text-foreground">
           <ShieldCheck className="h-4 w-4 text-court shrink-0" aria-hidden="true" />
-          <span>18+ Colombo Arena &amp; Sri Lanka PDPA Consent</span>
+          <span>Age &amp; privacy</span>
         </div>
         <p className="leading-relaxed">
-          Your date of birth is used solely to verify 18+ eligibility and is never shown
-          publicly. Only approximate playing areas are shared — never residential
-          addresses.
+          Your date of birth is never shown publicly. Only approximate playing areas
+          are shared, never residential addresses.
         </p>
+        <label htmlFor="reg-age-confirm" className="flex items-start gap-2.5 cursor-pointer text-foreground">
+          <input
+            id="reg-age-confirm"
+            type="checkbox"
+            name="age_confirm"
+            required
+            className="mt-0.5 h-4 w-4 rounded border-border accent-court"
+          />
+          <span className="leading-snug">By ticking this, I confirm I&rsquo;m 18 or older.</span>
+        </label>
         <label htmlFor="reg-pdpa-consent" className="flex items-start gap-2.5 cursor-pointer text-foreground">
           <input
             id="reg-pdpa-consent"
@@ -157,8 +166,8 @@ export function RegisterForm() {
             className="mt-0.5 h-4 w-4 rounded border-border accent-court"
           />
           <span className="leading-snug">
-            I confirm I am 18 or older and explicitly consent to Fiero processing
-            my player profile and match records under the Sri Lanka PDPA privacy policy.
+            I consent to Fiero processing my player profile and match records under
+            the Sri Lanka PDPA privacy policy.
           </span>
         </label>
       </div>

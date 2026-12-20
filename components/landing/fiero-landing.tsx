@@ -8,9 +8,56 @@ import "./scrollcraft.scoped.css";
 import "./landing.css";
 import { initLanding, type LandingHandle } from "./landing-runtime";
 import { fmt, TIERS } from "./elo";
-import robust from "./club-robust.json";
 
 const IMG = "/landing/img";
+
+const SPORT_TABS = [
+  { id: "badminton", name: "Badminton" },
+  { id: "padel", name: "Padel" },
+  { id: "pickleball", name: "Pickleball" },
+  { id: "tennis", name: "Tennis" },
+] as const;
+
+const REASONS = [
+  { title: "Just for fun.", body: "Your rating stays put. Play, laugh, go again.", ranked: false },
+  { title: "Before a tournament.", body: "Sharpen up in ranked matches, then enter the knockout.", ranked: true },
+  { title: "Getting back in form.", body: "Ease in with casual games. Switch to ranked when you feel ready.", ranked: false },
+  { title: "To settle it.", body: "Challenge anyone you like and let the result speak.", ranked: true },
+] as const;
+
+export function SportIcon({ id }: { id: string }) {
+  const common = { width: 28, height: 28, viewBox: "0 0 32 32", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+  if (id === "padel")
+    return (
+      <svg {...common}>
+        <path d="M16 3c5.5 0 9 3.6 9 8.6 0 5.4-4.3 9.4-9 9.4s-9-4-9-9.4C7 6.6 10.5 3 16 3Z" />
+        <path d="M14 21h4l-.6 7.5a1.4 1.4 0 0 1-2.8 0Z" />
+        <circle cx="13" cy="10" r=".9" fill="currentColor" /><circle cx="19" cy="10" r=".9" fill="currentColor" /><circle cx="16" cy="13.5" r=".9" fill="currentColor" /><circle cx="13" cy="16" r=".9" fill="currentColor" /><circle cx="19" cy="16" r=".9" fill="currentColor" />
+      </svg>
+    );
+  if (id === "pickleball")
+    return (
+      <svg {...common}>
+        <rect x="5" y="3" width="13" height="16" rx="5.5" />
+        <path d="M10 19h3v8.2a1.5 1.5 0 0 1-3 0Z" />
+        <circle cx="24" cy="22" r="5" />
+        <circle cx="22.5" cy="20.5" r=".7" fill="currentColor" /><circle cx="25.5" cy="21.5" r=".7" fill="currentColor" /><circle cx="23.5" cy="24" r=".7" fill="currentColor" />
+      </svg>
+    );
+  if (id === "tennis")
+    return (
+      <svg {...common}>
+        <circle cx="16" cy="16" r="12" />
+        <path d="M6.5 8.5c4.5 3 4.5 12 0 15M25.5 8.5c-4.5 3-4.5 12 0 15" />
+      </svg>
+    );
+  return (
+    <svg {...common}>
+      <circle cx="16" cy="25" r="4" />
+      <path d="M13 22 7 6M19 22l6-16M16 21V5M10.5 8.5c3.6-1.3 7.4-1.3 11 0" />
+    </svg>
+  );
+}
 
 function Wordmark() {
   return (
@@ -58,10 +105,10 @@ export function FieroLanding({
           <span>FIERO</span>
         </a>
         <nav className="fl-bar__chapters" aria-label="Chapters">
-          <a href="#hall" data-fl-jump="0.1">Blowouts</a>
-          <a href="#hall" data-fl-jump="0.44">Ratings</a>
-          <a href="#hall" data-fl-jump="0.66">Re-match</a>
-          <a href="#count">Confirm</a>
+          <a href="#hall" data-fl-jump="0.3">Fair games</a>
+          <a href="#find">Find</a>
+          <a href="#play">Play</a>
+          <a href="#climb">Climb</a>
           <a href="#club">Club</a>
         </nav>
         <div className="fl-bar__end">
@@ -108,21 +155,13 @@ export function FieroLanding({
                 <span data-fl-fair>0</span>
                 <span className="fl-hud__of">/ 8</span>
               </p>
-              <p className="fl-hud__def">The favourite had under a 65% chance, in the model.</p>
             </div>
-
-            <p className="fl-simtag">
-              Simulated club: 24 members, 8 courts. Not Fiero data. Seed <b data-fl-seed>1204</b>.{" "}
-              <button type="button" className="fl-link" data-fl-rerun>
-                Run again
-              </button>
-            </p>
 
             {/* step cards */}
             <div className="fl-hero" data-sc-cue="0 0.085 0 0.04">
               <h1 className="fl-hero__title">Every game should be a close one.</h1>
               <p className="fl-hero__sub">
-                Elo ratings and fair matchmaking for badminton, padel, pickleball and tennis in Colombo. Members 18+.
+                Find players at your level, play the sport you love, and climb the leaderboard. Badminton, padel, pickleball and tennis.
               </p>
               <div className="fl-cta-row">{heroCta}</div>
             </div>
@@ -138,12 +177,12 @@ export function FieroLanding({
               <p className="fl-step__body">A typical club night: whoever turns up, paired at random. Watch the counter.</p>
             </article>
             <article className="fl-step" data-sc-cue="0.44 0.61 0.05 0.04">
-              <h2 className="fl-step__title">Fiero gives everyone a number.</h2>
+              <h2 className="fl-step__title">Fiero gives everyone a rating.</h2>
               <p className="fl-step__body">
-                Everyone starts at 1,200. Every confirmed game moves it. Ten weeks in, the club has sorted itself.
+                Everyone starts at 1,200. Win and it goes up, lose and it comes down. Ten weeks in, the club has sorted itself.
               </p>
               <p className="fl-step__meta">
-                Week <span data-fl-week>0</span> of 10. Column height is each player&rsquo;s Elo.
+                Week <span data-fl-week>0</span> of 10. Taller means a higher rating.
               </p>
             </article>
             <article className="fl-step" data-sc-cue="0.64 0.73 0.05 0.04">
@@ -151,7 +190,7 @@ export function FieroLanding({
             </article>
             <article className="fl-step" data-sc-cue="0.74 0.9 0.05 0.04">
               <h2 className="fl-step__title">Same people. Paired by rating.</h2>
-              <p className="fl-step__body">One tap and Balanced pairings put players of similar Elo on the same court.</p>
+              <p className="fl-step__body">One tap puts players of a similar level on the same court.</p>
             </article>
             <div className="fl-verdict" data-sc-cue="0.9 0.999 0.05 0.02" aria-live="polite">
               <p className="fl-verdict__k">Games either side could win</p>
@@ -164,111 +203,124 @@ export function FieroLanding({
                 <span data-fl-v-after>5</span>
                 <span className="fl-verdict__of">of 8</span>
               </p>
-              <p className="fl-verdict__proof">
-                Across {robust.clubs} simulated clubs: {robust.fairRandomPct}% of games to {robust.fairMatchedPct}%.
-              </p>
               <p className="fl-verdict__note">Upsets still happen. That&rsquo;s sport.</p>
             </div>
           </div>
         </section>
 
-        {/* ============================================ HOW A GAME COUNTS */}
-        <section id="count" className="fl-count" data-sc-act="flow">
-          <div className="fl-count__head" data-sc-in>
-            <h2 className="fl-h2">Both sides confirm. Then the numbers move.</h2>
-            <p className="fl-lede">Only your opponent can confirm the score you play. No confirmation, no rating change.</p>
-          </div>
-          <div className="fl-count__grid">
-            <div className="fl-panel fl-confirm" data-fl-confirm-card data-sc-in>
-              <p className="fl-panel__k">Score submitted by your opponent</p>
-              <table className="fl-sets">
-                <caption className="fl-visually-hidden">Submitted score, game by game</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Game</th>
-                    <th scope="col">1</th>
-                    <th scope="col">2</th>
-                    <th scope="col">3</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <th scope="row">You</th>
-                    <td className="is-win">15</td>
-                    <td>13</td>
-                    <td className="is-win">15</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Opponent</th>
-                    <td>11</td>
-                    <td className="is-win">15</td>
-                    <td>12</td>
-                  </tr>
-                </tbody>
-              </table>
-              <div className="fl-confirm__actions" data-fl-actions>
-                <button type="button" className="fl-btn fl-btn--primary" data-fl-confirm>
-                  Confirm
-                </button>
-                <button type="button" className="fl-btn fl-btn--ghost" data-fl-dispute>
-                  Dispute
-                </button>
+        {/* ============================================ FIND (pan: the sports, sideways) */}
+        <section id="find" className="fl-find" data-sc-act="pin" data-sc-span="3.8" data-fl-find>
+          <div data-sc-stage className="fl-find__stage">
+            <div className="fl-find__bar">
+              <div className="fl-find__index" role="tablist" aria-label="Sports">
+                {SPORT_TABS.map((sp, i) => (
+                  <button key={sp.id} type="button" role="tab" aria-selected={i === 0} aria-controls={`fl-panel-${sp.id}`} className="fl-sporttab" data-fl-sport-tab={sp.id}>
+                    <SportIcon id={sp.id} />
+                    <span>{sp.name}</span>
+                  </button>
+                ))}
               </div>
-              <p className="fl-note" data-fl-dispute-note hidden>
-                Disputed. The match goes to review and no rating moves until it&rsquo;s settled.
-              </p>
-              <div className="fl-confirm__result" data-fl-result>
-                <p className="fl-gain">
-                  <span data-fl-gain>+21</span>
-                </p>
-                <p className="fl-bignum">
-                  <span data-fl-bignum>{fmt(1200)}</span>
-                </p>
-                <p className="fl-note">Earned, not entered. Your opponent loses exactly what you gain.</p>
+              <div className="fl-seg fl-seg--tight" role="radiogroup" aria-label="Format">
+                <label>
+                  <input type="radio" name="fl-format" value="singles" defaultChecked />
+                  <span>1v1 singles</span>
+                </label>
+                <label>
+                  <input type="radio" name="fl-format" value="doubles" />
+                  <span>2v2 doubles</span>
+                </label>
               </div>
-              <p className="fl-honest">Sample match. You 1,200 and your opponent 1,214, both provisional (K=40). Real Fiero Elo math.</p>
             </div>
-
-            <form className="fl-panel fl-try" data-fl-try data-sc-in onSubmit={(e) => e.preventDefault()}>
-              <p className="fl-panel__k">Try it: what is a game worth?</p>
-              <label className="fl-field">
-                <span>
-                  Your Elo <output data-fl-out="you">1,221</output>
-                </span>
-                <input type="range" min={1000} max={1800} step={1} defaultValue={1221} data-fl-in="you" />
-              </label>
-              <label className="fl-field">
-                <span>
-                  Opponent&rsquo;s Elo <output data-fl-out="opp">1,400</output>
-                </span>
-                <input type="range" min={1000} max={1800} step={1} defaultValue={1400} data-fl-in="opp" />
-              </label>
-              <fieldset className="fl-seg">
-                <legend>Opponent has played</legend>
-                <label>
-                  <input type="radio" name="fl-opp-status" value="new" />
-                  <span>Under 10 games</span>
-                </label>
-                <label>
-                  <input type="radio" name="fl-opp-status" value="est" defaultChecked />
-                  <span>10 or more</span>
-                </label>
-              </fieldset>
-              <div className="fl-try__out" aria-live="polite">
-                <p>
-                  Elo expects you to win <b data-fl-chance>27%</b> of the time.
-                </p>
-                <p className="fl-try__stakes">
-                  <span className="fl-up">
-                    Win <b data-fl-win>+24</b>
-                  </span>
-                  <span className="fl-down">
-                    Lose <b data-fl-lose>−8</b>
-                  </span>
-                </p>
-                <p className="fl-note">Upsets pay more. You stay provisional for your first 10 confirmed games.</p>
+            <div className="fl-rail" data-fl-rail>
+              <div className="fl-rail__lead">
+                <h2 className="fl-h2">Find someone to play. Any sport, singles or doubles.</h2>
+                <p className="fl-lede">Pick a sport and a format. Fiero finds players at your level.</p>
               </div>
-            </form>
+              {SPORT_TABS.map((sp) => (
+                <article key={sp.id} id={`fl-panel-${sp.id}`} className="fl-sportpanel" data-fl-sport-panel={sp.id} aria-label={sp.name}>
+                  <div className="fl-sportpanel__card">
+                    <div className="fl-sportcard__icon">
+                      <SportIcon id={sp.id} />
+                    </div>
+                    <h3 className="fl-sportcard__name">{sp.name}</h3>
+                    <p className="fl-sportcard__k">Ranked formats</p>
+                    <ul className="fl-sportcard__formats" data-fl-ranked={sp.id} />
+                    <p className="fl-sportcard__k">Just for fun</p>
+                    <p className="fl-sportcard__casual" data-fl-casual={sp.id} />
+                  </div>
+                  <div className="fl-sportpanel__people">
+                    <p className="fl-discover__meta" data-fl-meta={sp.id} />
+                    <ul className="fl-discover__list" data-fl-list={sp.id} aria-live="polite" />
+                  </div>
+                </article>
+              ))}
+              <div className="fl-rail__end">
+                <p className="fl-rail__endline">Send a challenge.<br />Go play.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================ PLAY (reveal bands) */}
+        <section id="play" className="fl-play" data-sc-act="flow">
+          <div className="fl-sechead" data-sc-in>
+            <h2 className="fl-h2">Play for any reason.</h2>
+            <p className="fl-lede">Every match is yours to make count, or not.</p>
+          </div>
+          <ol className="fl-bands">
+            {REASONS.map((r, i) => (
+              <li key={r.title} className={`fl-band ${i % 2 ? "fl-band--dark" : ""}`}>
+                <div data-sc-reveal={i % 2 ? "right" : "left"} data-sc-reveal-at={`${(0.16 + i * 0.05).toFixed(2)} ${(0.3 + i * 0.05).toFixed(2)}`} className="fl-band__inner">
+                  <h3 className="fl-band__title">{r.title}</h3>
+                  <p className="fl-band__body">{r.body}</p>
+                  <figure className="fl-band__spark" aria-label={r.ranked ? "Ranked: your rating moves" : "Casual: your rating stays put"}>
+                    <svg viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true">
+                      <path d={r.ranked ? (i === 1 ? "M2 32 L30 26 L52 29 L76 18 L98 14 L118 6" : "M2 30 L26 31 L50 22 L74 24 L96 12 L118 9") : "M2 22 L118 22"} />
+                    </svg>
+                    <figcaption>
+                      <span className={`fl-pill ${r.ranked ? "fl-pill--ranked" : ""}`}>{r.ranked ? "Ranked" : "Casual"}</span>
+                      {r.ranked ? "Your rating moves" : "Rating stays put"}
+                    </figcaption>
+                  </figure>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* ============================================ CLIMB (pin: a season, scrubbed) */}
+        <section id="climb" className="fl-climb" data-sc-act="pin" data-sc-span="2.6" data-fl-climb>
+          <div data-sc-stage className="fl-climb__stage">
+            <div className="fl-climb__head">
+              <h2 className="fl-h2">Climb it like a game.</h2>
+              <p className="fl-lede">Every result moves you up or down. Scroll through a season.</p>
+            </div>
+            <div className="fl-climb__grid">
+              <div className="fl-season" aria-live="polite">
+                <p className="fl-season__k">
+                  Match <b data-fl-mnum>1</b> of 8
+                </p>
+                <div className="fl-season__stack" data-fl-stack />
+                <div className="fl-season__now">
+                  <span className="fl-season__label">Your rating</span>
+                  <span className="fl-season__num" data-fl-rating>1,200</span>
+                  <span className="fl-season__tier" data-fl-tier>Club Contender</span>
+                </div>
+                <div className="fl-next">
+                  <p data-fl-next>Next tier: Club Striker at 1,250</p>
+                  <div className="fl-next__bar">
+                    <i data-fl-next-bar />
+                  </div>
+                </div>
+                <p className="fl-levelup" data-fl-levelup aria-hidden="true">
+                  Tier up: Club Striker
+                </p>
+              </div>
+              <div className="fl-panel fl-board">
+                <p className="fl-board__k">Leaderboard · Badminton singles</p>
+                <ol className="fl-board__list" data-fl-board />
+              </div>
+            </div>
           </div>
         </section>
 
@@ -282,20 +334,29 @@ export function FieroLanding({
               <h2 className="fl-h2">Competition is how you meet people.</h2>
             </figcaption>
           </figure>
+          <div className="fl-club__body">
+          <div className="fl-mixer" data-fl-mixer aria-label="An Americano mixer: partners change every round">
+            <p className="fl-mixer__k">
+              Americano mixer <b data-fl-round>Round 1</b>
+            </p>
+            <ol className="fl-mixer__courts" data-fl-courts />
+            <p className="fl-honest">New partner every round.</p>
+          </div>
           <ul className="fl-features" data-sc-in data-sc-stagger="70">
             <li>
-              <b>Club Mixers in one tap.</b> Balanced, Americano or King of the Court, with a waitlist and court costs split in LKR.
+              <b>Club Mixers in one tap.</b> Balanced, Americano or King of the Court, with court costs split for you.
             </li>
             <li>
               <b>Doubles pairs</b> are ranked together, on their own ladder.
             </li>
             <li>
-              <b>Knockouts</b> from 4 to 32 players, seeded by Elo, with brackets that update as scores are confirmed.
+              <b>Knockouts</b> from 4 to 32 players, with a live bracket.
             </li>
             <li>
               <b>Four sports, one profile.</b> A separate rating for each, one tap to switch.
             </li>
           </ul>
+          </div>
         </section>
 
         {/* ============================================ JOIN */}
@@ -305,7 +366,9 @@ export function FieroLanding({
           </div>
           <p className="fl-join__tea">Loser buys the tea.</p>
           <div className="fl-join__inner" data-sc-in data-sc-stagger="70">
-            <h2 className="fl-h2 fl-h2--xl">What&rsquo;s your Fiero Elo?</h2>
+            <h2 className="fl-h2 fl-h2--xl">
+              <span className="fl-line">What&rsquo;s your</span> <span className="fl-line">Fiero rating?</span>
+            </h2>
             <ol className="fl-tiers" aria-label="The six tiers">
               {TIERS.map((t) => (
                 <li key={t.name} className="fl-tier" data-fl-tier-chip={t.name}>
@@ -317,7 +380,7 @@ export function FieroLanding({
               ))}
             </ol>
             <fieldset className="fl-sports">
-              <legend>Pick your first sport. All four are live, Colombo first.</legend>
+              <legend>Pick your first sport.</legend>
               {[
                 ["badminton", "Badminton"],
                 ["padel", "Padel"],
@@ -331,12 +394,10 @@ export function FieroLanding({
               ))}
             </fieldset>
             <div className="fl-cta-row">{closeCta}</div>
-            <p className="fl-note">Members 18+. Approximate playing areas only, never your address.</p>
           </div>
           <footer className="fl-foot">
             <span className="fl-foot__mark">FIERO</span>
             <span>Play. Rank. Rise.</span>
-            <span>Colombo</span>
           </footer>
         </section>
       </main>

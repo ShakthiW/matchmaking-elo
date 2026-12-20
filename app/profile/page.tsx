@@ -315,7 +315,7 @@ async function ProfileContent({
           </div>
           <div className="pt-2 border-t border-border inline-flex items-center gap-1.5 text-xs text-court-strong font-bold">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>PDPA 18+ Verified Account</span>
+            <span>Verified account</span>
           </div>
         </div>
 

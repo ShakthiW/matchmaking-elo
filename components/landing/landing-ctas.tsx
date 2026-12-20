@@ -10,7 +10,7 @@ export function GuestCta({ withSport = false, small = false }: { withSport?: boo
       href={withSport ? "/register?sport=badminton" : "/register"}
       data-fl-cta-sport={withSport ? "" : undefined}
     >
-      Get your Elo
+      Get your rating
     </a>
   );
 }

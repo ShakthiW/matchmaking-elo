@@ -82,7 +82,7 @@ export function LoginForm({
       <p className="text-center text-xs text-muted-foreground">
         New to Fiero?{" "}
         <Link href="/register" className="font-semibold text-court hover:underline">
-          Create your 18+ player account
+          Create your player account
         </Link>
       </p>
     </form>

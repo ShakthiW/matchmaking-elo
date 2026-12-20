@@ -11,7 +11,7 @@ import {
 export const metadata: Metadata = {
   title: "Fiero: Play. Rank. Rise.",
   description:
-    "Elo ratings and fair matchmaking for badminton, padel, pickleball and tennis in Colombo. Every game confirmed by both sides, every player paired at their level.",
+    "Find players at your level in badminton, padel, pickleball and tennis, play for any reason, and climb a fair leaderboard.",
 };
 
 export default function LandingPage() {

@@ -23,13 +23,13 @@ export default function RegisterPage() {
           <BrandMark size="lg" />
           <div>
             <p className="text-[11px] font-extrabold uppercase tracking-wider text-volt">
-              FIERO · PLAYERS ONLY · 18+
+              FIERO · PLAYERS ONLY
             </p>
             <h1 className="text-2xl font-black tracking-tight text-hero-fg">
               Create your player ID
             </h1>
             <p className="text-xs text-hero-muted">
-              Everyone starts at 1,200 Elo across Badminton, Padel, Pickleball &amp; Tennis.
+              Everyone starts at a 1,200 rating across Badminton, Padel, Pickleball &amp; Tennis.
             </p>
           </div>
         </div>
