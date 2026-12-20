@@ -48,6 +48,8 @@ export const RatingTxSchema = z.object({
   expected_score: z.number(),
   actual_score: z.number(),
   k_factor: z.number(),
+  // Older ledger rows predate the score-margin rule and count as x1.
+  margin_multiplier: z.number().optional().default(1),
   algorithm_version: z.string(),
   entry_type: z.string(),
   processed_at: z.string(),

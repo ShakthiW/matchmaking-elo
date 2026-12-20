@@ -366,7 +366,7 @@ These are proposed defaults for the first pilot, not validated competitive bench
 | K-factor, both established | 24                      |
 | Rating format              | Integer                 |
 | Rating updates             | After confirmed results |
-| Score margin multiplier    | None                    |
+| Score margin multiplier    | ×0.8 (closest) to ×1.2 (one-sided), from total points won; see PRD §7.5 |
 
 Every player begins with the same rating of 1,200.
 

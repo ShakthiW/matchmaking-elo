@@ -565,11 +565,23 @@ A player's singles rating is never determined by doubles results, and a badminto
 
 ## 7.5 Score Margin
 
-For the initial MVP, rating changes should depend on match outcomes rather than individual point differences.
+**Changed 20 December 2026.** The winner still decides the direction of the change, but the scoreline now adjusts its size a little.
 
-A 21–18 victory should not automatically provide more rating points than a 21–19 victory.
+- Add up the points (or games, in tennis and padel) each side won across the whole match.
+- The closer the split, the smaller the change. The more one-sided, the bigger.
+- The multiplier runs from ×0.8 (closest) to ×1.2 (winning about 75% or more of all points). Most results land near ×1.
+- It applies to winner and loser alike, so ratings stay zero-sum.
 
-This keeps the algorithm simple and reduces incentives to manipulate scores.
+| Result | Multiplier | Equal established players (normally ±12) |
+|---|---|---|
+| 15–13, 15–13 | ×0.86 | ±10 |
+| 15–10, 15–10 | ×0.96 | ±12 |
+| 15–5, 15–5 | ×1.20 | ±14 |
+| 7–6, 7–6 (tennis) | ×0.86 | ±10 |
+
+Why it stays small: both players confirm the score, but a large bonus would still reward running up the score or agreeing a lopsided result. A 20% cap keeps that incentive weak. The match page shows the multiplier used.
+
+Settings live per format in `elo_config` (`margin_weight` 0.2, `margin_full_at` 0.5). Setting `margin_weight` to 0 turns it off. Matches settled before the change keep their original numbers.
 
 ## 7.6 Rating History
 

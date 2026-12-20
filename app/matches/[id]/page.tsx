@@ -510,9 +510,12 @@ async function MatchDetailContent({
               <span>Rating Settlement (Immutable Ledger)</span>
             </h2>
             <span className="shrink-0 whitespace-nowrap text-[11px] text-muted-foreground font-mono">
-              K={txs[0].k_factor} · {txs[0].algorithm_version}
+              K={txs[0].k_factor}
+              {txs[0].margin_multiplier !== 1 ? ` · ×${txs[0].margin_multiplier.toFixed(2)}` : ""} ·{" "}
+              {txs[0].algorithm_version}
             </span>
           </div>
+          <MarginNote multiplier={txs[0].margin_multiplier} />
 
           <div className="grid gap-3 sm:grid-cols-2">
             {txs.map((t) => {
@@ -570,4 +573,16 @@ export default function MatchDetailPage({
       <MatchDetailContent paramsPromise={params} />
     </Suspense>
   );
+}
+
+// Explains the score-margin adjustment in plain words, when it made a
+// noticeable difference (5% or more). Older ledger rows are exactly x1.
+function MarginNote({ multiplier }: { multiplier: number }) {
+  const pct = Math.round(Math.abs(multiplier - 1) * 100);
+  if (pct < 5) return null;
+  const text =
+    multiplier < 1
+      ? `Close match, so ratings moved ${pct}% less than usual.`
+      : `One-sided result, so ratings moved ${pct}% more than usual.`;
+  return <p className="text-xs text-muted-foreground">{text}</p>;
 }
