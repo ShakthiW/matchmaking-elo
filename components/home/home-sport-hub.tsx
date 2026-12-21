@@ -20,6 +20,7 @@ import {
   RankTierBadge,
   getTierProgress,
 } from "@/components/ui/rank-tier-badge";
+import { SportEquipmentArt } from "@/components/ui/sport-equipment-art";
 import {
   setActiveSportAction,
   updatePreferredSportsAction,
@@ -152,9 +153,22 @@ export function HomeSportHub({
         {/* LEFT (7 cols): Sport Rating Carousel Banner */}
         <div
           data-tour="home-elo"
-          className="md:col-span-7 min-w-0 rally-hero rounded-3xl p-6 flex flex-col justify-between gap-5"
+          data-sport={slideSportId}
+          className="relative overflow-hidden md:col-span-7 min-w-0 rally-hero rounded-3xl p-6 flex flex-col justify-between gap-5"
         >
-          <div>
+          {/* Decorative Sport Equipment Vector Art (Badminton / Padel / Pickleball / Tennis) */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute -right-6 top-10 sm:-right-2 sm:top-8 h-44 w-44 sm:h-52 sm:w-52 opacity-30 sm:opacity-35 text-hero-fg transition-opacity duration-300"
+            style={{
+              maskImage: "linear-gradient(to left, black 62%, transparent 100%)",
+              WebkitMaskImage: "linear-gradient(to left, black 62%, transparent 100%)",
+            }}
+          >
+            <SportEquipmentArt sport={slideSportId} className="h-full w-full" />
+          </div>
+
+          <div className="relative z-10">
             {/* Carousel Top Row: Sport Title, Active Pill, Prev/Next Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -290,7 +304,7 @@ export function HomeSportHub({
           </div>
 
           {/* Bottom Rank Strip + Carousel Dots */}
-          <div className="space-y-3 pt-4 border-t border-white/15">
+          <div className="relative z-10 space-y-3 pt-4 border-t border-white/15">
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <p className="text-xs text-hero-muted">

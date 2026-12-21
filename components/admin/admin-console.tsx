@@ -248,7 +248,7 @@ export function RebuildRedisButton() {
         className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-semibold hover:bg-surface-muted disabled:opacity-60"
       >
         <RefreshCw className={`h-3.5 w-3.5 text-court ${pending ? "animate-spin" : ""}`} aria-hidden="true" />
-        <span>{pending ? "Rebuilding Redis..." : "Rebuild Redis Leaderboards"}</span>
+        <span>{pending ? "Rebuilding leaderboards..." : "Rebuild leaderboards"}</span>
       </button>
       {msg ? (
         <span className="text-xs text-court font-medium inline-flex items-center gap-1">

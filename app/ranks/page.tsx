@@ -30,7 +30,7 @@ const SCOPES = [
 ] as const;
 
 const POOLS = [
-  { id: "all", label: "All Pilot" },
+  { id: "all", label: "Everyone" },
   { id: "established", label: "Established (10+)" },
   { id: "active", label: "Active (90d)" },
   { id: "provisional", label: "Provisional" },
@@ -226,7 +226,7 @@ async function LeaderboardContent({
           </h2>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
             {pool === "established" || pool === "active"
-              ? `${isDoubles ? "Doubles pairs" : "Players"} need 10 confirmed ranked ${sportMeta.name.toLowerCase()} matches to enter the Established ladder. Switch to All Pilot or Provisional to see early standings.`
+              ? `${isDoubles ? "Doubles pairs" : "Players"} need 10 confirmed ranked ${sportMeta.name.toLowerCase()} matches to enter the Established ladder. Switch to Everyone or Provisional to see early standings.`
               : `Complete and mutually confirm your first ranked ${sportMeta.name.toLowerCase()} ${isDoubles ? "doubles" : "singles"} match to claim #1 on the leaderboard.`}
           </p>
         </div>
@@ -371,19 +371,19 @@ export default function RanksPage({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-extrabold uppercase tracking-wider text-court-strong">
-            Fiero Global Racquet Ladders · Season 1
+            Fiero ladders
           </p>
           <h1 className="mt-0.5 text-2xl font-black tracking-tight sm:text-3xl">
             Leaderboards
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Separate rating ladders for Badminton, Padel, Pickleball &amp; Tennis — Singles
-            and Doubles — powered by PostgreSQL + Redis Sorted Sets.
+            Separate rating ladders for Badminton, Padel, Pickleball &amp; Tennis, in singles
+            and doubles.
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-trophy-soft px-3 py-1.5 text-xs font-extrabold text-trophy">
           <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>4 Sports · Zero-Sum Ratings</span>
+          <span>4 sports · Season 1</span>
         </span>
       </div>
 

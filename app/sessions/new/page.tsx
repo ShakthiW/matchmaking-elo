@@ -64,7 +64,7 @@ export default function NewSessionPage({
           Host a racquet session
         </h1>
         <p className="mt-1 text-xs text-muted-foreground">
-          Replace WhatsApp thumbs-up chaos with 1-tap RSVP, automatic FIFO waitlists,
+          Replace WhatsApp thumbs-up chaos with 1-tap RSVP, automatic waitlists,
           Rating-gated spots, recurring schedules, and instant LKR court + shuttle splits.
         </p>
 

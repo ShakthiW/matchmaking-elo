@@ -166,7 +166,7 @@ async function AdminContent() {
       <section className="rounded-2xl border border-border bg-surface p-5 space-y-3">
         <h2 className="text-sm font-semibold flex items-center gap-2">
           <FileText className="h-4 w-4 text-court" aria-hidden="true" />
-          <span>Immutable Audit Log ({logs.length})</span>
+          <span>Audit log ({logs.length})</span>
         </h2>
         {logs.length === 0 ? (
           <p className="text-xs text-muted-foreground">No administrative actions logged yet.</p>

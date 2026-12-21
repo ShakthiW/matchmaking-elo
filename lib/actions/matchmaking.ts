@@ -59,7 +59,7 @@ export async function createChallengeAction(
       }),
     });
   } catch {
-    return { error: "Could not reach Fiero API." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 
   if (!res.ok) {
@@ -111,7 +111,7 @@ export async function respondChallengeAction(
             : "Challenge declined.",
     };
   } catch {
-    return { error: "Backend API unreachable." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 
@@ -195,7 +195,7 @@ export async function createSessionAction(
       }),
     });
   } catch {
-    return { error: "Could not reach Fiero API." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 
   if (!res.ok) {
@@ -240,7 +240,7 @@ export async function rsvpSessionAction(
     }
     return { success: "RSVP updated to Out." };
   } catch {
-    return { error: "Backend API unreachable." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 

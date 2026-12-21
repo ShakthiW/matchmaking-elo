@@ -54,6 +54,7 @@ export const OpenMatchSchema = z.object({
 export const ChallengeViewSchema = z.object({
   id: z.string(),
   mode: z.string(),
+  invite_token: z.string().nullable().optional(),
   match_type: z.string(),
   scoring_profile_id: z.string(),
   challenger_id: z.string(),

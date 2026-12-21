@@ -8,6 +8,24 @@ export const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:8080";
 export const ACCESS_COOKIE = "rally_access_token";
 export const REFRESH_COOKIE = "rally_refresh_token";
 
+/**
+ * Headers for the API's sign-in, sign-up and token-refresh calls. Every call
+ * comes from this server, so the API would otherwise rate-limit all players as
+ * one client. With the shared secret it counts each browser IP separately.
+ */
+export async function authRequestHeaders(): Promise<Record<string, string>> {
+  const out: Record<string, string> = { "Content-Type": "application/json" };
+  const secret = process.env.INTERNAL_PROXY_SECRET;
+  if (!secret) return out;
+  const h = await headers();
+  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip")?.trim();
+  if (ip) {
+    out["X-Fiero-Proxy-Secret"] = secret;
+    out["X-Fiero-Client-IP"] = ip;
+  }
+  return out;
+}
+
 export const ACTIVE_SPORT_COOKIE = "fiero_active_sport";
 export const SIGNUP_SPORTS_COOKIE = "fiero_signup_sports";
 
@@ -175,7 +193,7 @@ export async function getValidActionToken(): Promise<string | null> {
   try {
     const res = await fetch(`${API_BASE_URL}/v1/auth/refresh`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: await authRequestHeaders(),
       body: JSON.stringify({ refresh_token: refreshToken }),
     });
     if (!res.ok) {
@@ -222,10 +240,21 @@ export async function clearAuthCookies() {
   store.delete(REFRESH_COOKIE);
 }
 
+type SessionLookup =
+  | { state: "signed_in"; session: MeResponse }
+  | { state: "signed_out" }
+  // The API is down, slow or rate-limited: the player may well still be signed in.
+  | { state: "unavailable" };
+
 // Per-request deduplicated current session fetch; always render inside <Suspense>.
-export const getCurrentSession = cache(async (): Promise<MeResponse | null> => {
+const lookupSession = cache(async (): Promise<SessionLookup> => {
   const token = await getAccessToken();
-  if (!token) return null;
+  if (!token) {
+    // proxy.ts lets a request through without an access token only when the
+    // refresh failed for a passing reason, so a refresh cookie means "try later".
+    const store = await cookies();
+    return store.get(REFRESH_COOKIE)?.value ? { state: "unavailable" } : { state: "signed_out" };
+  }
 
   try {
     const res = await fetch(`${API_BASE_URL}/v1/me`, {
@@ -236,22 +265,28 @@ export const getCurrentSession = cache(async (): Promise<MeResponse | null> => {
       cache: "no-store",
       signal: AbortSignal.timeout(3500),
     });
-    if (!res.ok) return null;
-    const raw: unknown = await res.json();
-    const parsed = MeResponseSchema.safeParse(raw);
-    return parsed.success ? parsed.data : null;
+    if (res.status === 401 || res.status === 403) return { state: "signed_out" };
+    if (!res.ok) return { state: "unavailable" };
+    const parsed = MeResponseSchema.safeParse(await res.json());
+    return parsed.success ? { state: "signed_in", session: parsed.data } : { state: "unavailable" };
   } catch {
-    return null;
+    return { state: "unavailable" };
   }
 });
 
+export async function getCurrentSession(): Promise<MeResponse | null> {
+  const r = await lookupSession();
+  return r.state === "signed_in" ? r.session : null;
+}
+
 // Defense-in-depth auth guard for Server Components: verifies active session with /v1/me.
+// Only a definite "not signed in" sends the player to sign in again (which clears
+// their cookies). A temporary API problem shows the error page with "Try again".
 export async function requireSession(): Promise<MeResponse> {
-  const session = await getCurrentSession();
-  if (!session) {
-    redirect("/login?expired=1");
-  }
-  return session;
+  const r = await lookupSession();
+  if (r.state === "signed_out") redirect("/login?expired=1");
+  if (r.state === "unavailable") throw new Error("Session check unavailable");
+  return r.session;
 }
 
 export async function getBlockedPlayers(): Promise<BlockedListResponse | null> {
@@ -334,7 +369,7 @@ export async function getPublicPlayerProfile(
     }
     return { state: "available", data: parsed.data };
   } catch {
-    return { state: "not_found", message: "Backend API is currently unreachable." };
+    return { state: "not_found", message: "Couldn't connect. Check your internet and try again." };
   }
 }
 

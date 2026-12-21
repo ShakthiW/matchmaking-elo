@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Calendar, CheckCircle, Scale, Swords } from "lucide-react";
+import { ArrowRight, Calendar, QrCode, Scale, Swords } from "lucide-react";
 import { ChallengeResponseControls } from "@/components/matches/challenge-actions";
 import { MatchesBoardSkeleton } from "@/components/ui/skeletons";
 import { getSportConfig } from "@/lib/api/rally";
@@ -297,21 +297,33 @@ async function MyMatchesBoard({
                 >
                   <div className="space-y-1">
                     <p className="text-sm font-bold">
-                      {ch.mode === "open"
-                        ? `Open ${ch.match_type} match`
-                        : `To ${ch.opponent_name || "Opponent"} (${ch.opponent_rating} rating)`}
+                      {ch.mode === "quick"
+                        ? `Quick ${ch.match_type === "ranked" ? "rated" : "casual"} challenge`
+                        : ch.mode === "open"
+                          ? `Open ${ch.match_type} match`
+                          : `To ${ch.opponent_name || "Opponent"} (${ch.opponent_rating} rating)`}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {formatSLTime(ch.proposed_at)} · {ch.venue_name} ·{" "}
                       <span className="capitalize font-semibold">{ch.status}</span>
                     </p>
                   </div>
-                  <ChallengeResponseControls
-                    challengeId={ch.id}
-                    canRespond={ch.can_respond}
-                    canCancel={ch.can_cancel}
-                    mode={ch.mode}
-                  />
+                  {ch.mode === "quick" && ch.invite_token ? (
+                    <Link
+                      href={`/c/${ch.invite_token}`}
+                      className="btn-tactile-court inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold"
+                    >
+                      <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                      Show QR
+                    </Link>
+                  ) : (
+                    <ChallengeResponseControls
+                      challengeId={ch.id}
+                      canRespond={ch.can_respond}
+                      canCancel={ch.can_cancel}
+                      mode={ch.mode}
+                    />
+                  )}
                 </article>
               ))}
             </section>
@@ -334,11 +346,8 @@ async function ScoringProfilesSection() {
       <div className="flex items-center justify-between">
         <h2 className="text-base font-bold tracking-tight flex items-center gap-2">
           <Scale className="h-4.5 w-4.5 text-court" aria-hidden="true" />
-          <span>Configured {activeSportMeta.name} Scoring Profiles</span>
+          <span>{activeSportMeta.name} scoring formats</span>
         </h2>
-        <span className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
-          {config.cached ? "Redis Cached" : "Postgres"}
-        </span>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -390,21 +399,19 @@ export default function MatchesPage({
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-extrabold uppercase tracking-wider text-court-strong">
-            Head-to-Head Arena
-          </p>
-          <h1 className="mt-0.5 text-2xl font-black tracking-tight sm:text-3xl">
-            Matches
-          </h1>
+          <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Matches</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Manage invitations, record BWF 3×15 / 3×21 scores, and confirm ranked
-            results.
+            Your invitations, upcoming matches and scores to confirm. Both players confirm every
+            result.
           </p>
         </div>
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-court-soft px-3 py-1 text-xs text-court-strong font-bold">
-          <CheckCircle className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Mutual confirmation required</span>
-        </div>
+        <Link
+          href="/challenges/quick"
+          className="btn-tactile-court inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold"
+        >
+          <QrCode className="h-4 w-4" aria-hidden="true" />
+          Quick challenge
+        </Link>
       </div>
 
       <Suspense fallback={<MatchesBoardSkeleton />}>

@@ -8,7 +8,7 @@ import { SPORTS_LIST, type SportId } from "@/lib/sports";
 
 const initialState: ActionState = {};
 
-export function RegisterForm() {
+export function RegisterForm({ nextPath }: { nextPath?: string }) {
   const [state, formAction, pending] = useActionState(registerAction, initialState);
   const [selectedSports, setSelectedSports] = useState<SportId[]>(["badminton"]);
 
@@ -24,6 +24,7 @@ export function RegisterForm() {
 
   return (
     <form action={formAction} className="space-y-4">
+      {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
       {selectedSports.map((sp) => (
         <input key={sp} type="hidden" name="preferred_sports" value={sp} />
       ))}
@@ -183,7 +184,10 @@ export function RegisterForm() {
 
       <p className="text-center text-xs text-muted-foreground">
         Already registered?{" "}
-        <Link href="/login" className="font-semibold text-court hover:underline">
+        <Link
+          href={nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : "/login"}
+          className="font-semibold text-court hover:underline"
+        >
           Sign in
         </Link>
       </p>

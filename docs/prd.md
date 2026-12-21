@@ -347,6 +347,17 @@ An open challenge should include:
 - Ranked or casual status.
 - Optional description.
 
+### D. Quick challenge (built December 2026)
+
+For two players who meet at the court and want to play now. The challenger taps **Quick challenge** (Home and Matches), picks the sport, switches **Rated** on or off, chooses "Now" or a later time, and can add a place and a short note. Fiero then shows a large QR code, plus Share, WhatsApp and Copy link for the same link (`/c/<code>`).
+
+- **Private.** A quick challenge is never listed on Discover. Only someone with the code or link can see it. The first signed-in player who accepts gets the match. Players who have blocked each other can't accept.
+- **Works for newcomers.** The link opens without an account and shows who is challenging, the sport, rated or casual, when and where. "Create a free account to accept" goes through sign-up and onboarding, then back to the challenge.
+- **Link previews.** Shared links show a share card: "<Player> challenges you", the sport, rated or casual, and the challenger's rating.
+- **Accepting** creates the match and opens the match chat, just as accepting any challenge does. The challenger's QR screen moves to the match on its own.
+- **Lifetime.** The link stays open for 24 hours, or until 2 hours after the start time if that is later, and never more than 7 days. The challenger can cancel it from the QR screen.
+- Singles only in v1, with the sport's standard scoring. Later this becomes **Challenge a friend** (community.md 5.3): the same card, sent straight to a friend instead of shown as a QR code.
+
 ## 5.4 Challenge System
 
 Users should be able to send challenges directly to other players.

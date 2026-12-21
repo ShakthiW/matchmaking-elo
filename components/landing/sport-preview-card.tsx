@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CheckCircle2, Crown, ShieldCheck, Sparkles, Trophy } from "lucide-react";
+import { SportEquipmentArt } from "@/components/ui/sport-equipment-art";
 
 type PreviewSportId = "badminton" | "padel" | "pickleball" | "tennis";
 
@@ -82,9 +83,24 @@ export function SportPreviewCard() {
   const item = SPORT_PREVIEWS[sport];
 
   return (
-    <div className="rally-hero rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+    <div
+      data-sport={sport}
+      className="relative overflow-hidden rally-hero rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4"
+    >
+      {/* Decorative Sport Equipment Vector Art */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute -right-5 top-10 h-40 w-40 sm:h-44 sm:w-44 opacity-25 text-hero-fg"
+        style={{
+          maskImage: "linear-gradient(to left, black 60%, transparent 100%)",
+          WebkitMaskImage: "linear-gradient(to left, black 60%, transparent 100%)",
+        }}
+      >
+        <SportEquipmentArt sport={sport} className="h-full w-full" />
+      </div>
+
       {/* Interactive Sport Tabs */}
-      <div className="flex items-center justify-between gap-2 flex-wrap">
+      <div className="relative z-10 flex items-center justify-between gap-2 flex-wrap">
         <div
           className="flex gap-1 rounded-xl bg-white/8 p-1 border border-white/12 overflow-x-auto no-scrollbar max-w-full"
           role="tablist"
@@ -117,7 +133,7 @@ export function SportPreviewCard() {
       </div>
 
       {/* Live Elo Snapshot */}
-      <div className="rounded-2xl bg-white/8 border border-white/12 p-4 space-y-3">
+      <div className="relative z-10 rounded-2xl bg-white/8 border border-white/12 p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-hero-muted">
@@ -153,7 +169,7 @@ export function SportPreviewCard() {
       </div>
 
       {/* BWF-Style Doubles Pair Mini Ladder */}
-      <div className="rounded-2xl bg-white/6 border border-white/10 p-3.5 space-y-2">
+      <div className="relative z-10 rounded-2xl bg-white/6 border border-white/10 p-3.5 space-y-2">
         <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-hero-muted">
           <span>BWF-Style Doubles Pairs</span>
           <span className="text-volt">{item.venue}</span>

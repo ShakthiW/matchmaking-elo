@@ -138,7 +138,11 @@ function AppShellInner({
 }: AppShellProps) {
   const pathname = usePathname();
   const isLandingPage = pathname === "/";
-  const isAuthPage = Boolean(pathname && AUTH_ROUTES.has(pathname));
+  // Quick challenge links get the same clean, centered layout: guests open
+  // them, and the challenger shows the QR code full-screen at the court.
+  const isAuthPage = Boolean(
+    pathname && (AUTH_ROUTES.has(pathname) || pathname.startsWith("/c/"))
+  );
 
   if (isLandingPage) {
     return (

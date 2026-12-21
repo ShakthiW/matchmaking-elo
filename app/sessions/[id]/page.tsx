@@ -318,7 +318,7 @@ async function SessionDetailView({
         <section className="md:col-span-5 rounded-2xl border border-border bg-surface p-5 space-y-3">
           <h2 className="text-sm font-semibold flex items-center gap-2">
             <Clock className="h-4 w-4 text-accent-amber" aria-hidden="true" />
-            <span>FIFO Auto-Waitlist ({waitlist.length})</span>
+            <span>Waitlist ({waitlist.length})</span>
           </h2>
           <p className="text-xs text-muted-foreground">
             If a confirmed player drops out, #1 on the waitlist is promoted automatically
@@ -358,7 +358,7 @@ async function SessionDetailView({
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             Generate rating-balanced Singles or Doubles (Balanced, Americano Rotating Partners,
-            or King of the Court) with fair bench rotation and instant BWF score recording.
+            or King of the Court) with fair bench rotation and quick score recording.
           </p>
         </div>
 

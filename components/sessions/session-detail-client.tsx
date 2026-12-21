@@ -127,7 +127,7 @@ export function SessionRSVPControls({
                 {pending
                   ? "Updating..."
                   : isFull
-                    ? "Join FIFO Waitlist"
+                    ? "Join waitlist"
                     : "I'm In!"}
               </span>
             </button>

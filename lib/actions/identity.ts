@@ -11,6 +11,7 @@ import {
   SIGNUP_SPORTS_COOKIE,
   clearAuthCookies,
   setAuthCookies,
+  authRequestHeaders,
 } from "@/lib/auth/session";
 
 const VALID_SPORT_IDS = new Set(["badminton", "padel", "pickleball", "tennis"]);
@@ -53,7 +54,7 @@ async function getValidAccessToken(): Promise<string | null> {
   try {
     const res = await fetch(`${API_BASE_URL}/v1/auth/refresh`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: await authRequestHeaders(),
       body: JSON.stringify({ refresh_token: refreshToken }),
     });
     if (!res.ok) {
@@ -103,7 +104,7 @@ export async function registerAction(
   try {
     res = await fetch(`${API_BASE_URL}/v1/auth/register`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: await authRequestHeaders(),
       body: JSON.stringify({
         email,
         password,
@@ -113,7 +114,7 @@ export async function registerAction(
       }),
     });
   } catch {
-    return { error: "Cannot reach Fiero API. Make sure the Go backend is running." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 
   if (!res.ok) {
@@ -138,7 +139,31 @@ export async function registerAction(
     path: "/",
   });
   revalidatePath("/");
+  await rememberReturnTo(sanitizeNextPath(String(formData.get("next") ?? "").trim()));
   redirect("/onboarding");
+}
+
+// Carries "where to go next" (e.g. a quick challenge link) through sign-up and
+// onboarding, which span several requests.
+const RETURN_TO_COOKIE = "fiero_return_to";
+
+async function rememberReturnTo(path: string | null) {
+  if (!path) return;
+  const store = await cookies();
+  store.set(RETURN_TO_COOKIE, path, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60,
+  });
+}
+
+async function takeReturnTo(): Promise<string | null> {
+  const store = await cookies();
+  const raw = store.get(RETURN_TO_COOKIE)?.value ?? "";
+  if (raw) store.delete(RETURN_TO_COOKIE);
+  return sanitizeNextPath(raw);
 }
 
 function sanitizeNextPath(raw: string): string | null {
@@ -171,11 +196,11 @@ export async function loginAction(
   try {
     res = await fetch(`${API_BASE_URL}/v1/auth/login`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: await authRequestHeaders(),
       body: JSON.stringify({ email, password }),
     });
   } catch {
-    return { error: "Cannot reach Fiero API. Make sure the Go backend is running." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 
   if (!res.ok) {
@@ -190,6 +215,7 @@ export async function loginAction(
   const store = await cookies();
   store.delete(ACTIVE_SPORT_COOKIE);
   revalidatePath("/", "layout");
+  if (!data.onboarding_done) await rememberReturnTo(nextPath);
   redirect(data.onboarding_done ? (nextPath ?? "/app") : "/onboarding");
 }
 
@@ -264,7 +290,7 @@ export async function completeOnboardingAction(
       }),
     });
   } catch {
-    return { error: "Could not reach Fiero API." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 
   if (!res.ok) {
@@ -283,7 +309,7 @@ export async function completeOnboardingAction(
   revalidatePath("/profile");
   revalidatePath("/discover");
   revalidatePath("/ranks");
-  redirect("/discover?welcome=1");
+  redirect((await takeReturnTo()) ?? "/discover?welcome=1");
 }
 
 export async function updateProfileSettingsAction(
@@ -322,7 +348,7 @@ export async function updateProfileSettingsAction(
     revalidatePath("/profile");
     return { success: "Profile privacy & preferences updated." };
   } catch {
-    return { error: "Backend API unreachable." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 
@@ -385,7 +411,7 @@ export async function reportPlayerAction(
     }
     return { success: "Report submitted for moderation review. Thank you." };
   } catch {
-    return { error: "Backend API unreachable." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 
@@ -438,7 +464,7 @@ export async function updatePreferredSportsAction(
     revalidatePath("/discover");
     return { ok: true, sports: cleaned, activeSport: nextActive };
   } catch {
-    return { ok: false, sports: cleaned, activeSport: nextActive, error: "Backend API unreachable." };
+    return { ok: false, sports: cleaned, activeSport: nextActive, error: "Couldn't connect. Check your internet and try again." };
   }
 }
 

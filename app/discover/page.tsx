@@ -307,7 +307,7 @@ async function DiscoverWorkspace({
               <h2 className="text-sm font-bold">No upcoming Colombo sessions yet</h2>
               <p className="text-xs text-muted-foreground max-w-md mx-auto">
                 Start a session poll for your badminton group with 1-tap RSVP, auto
-                FIFO waitlist, rating limits, and LKR court + shuttle cost splitting.
+                automatic waitlist, rating limits, and LKR court + shuttle cost splitting.
               </p>
               <Link
                 href="/sessions/new"
@@ -683,9 +683,6 @@ async function DiscoverWorkspace({
             <h2 className="text-base font-bold tracking-tight">
               Colombo {activeSportMeta.name} Venues ({venueData.total})
             </h2>
-            <span className="rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
-              {venueData.cached ? "Served from Redis Cache" : "Served from Postgres"}
-            </span>
           </div>
 
           <div className="grid gap-3.5 sm:grid-cols-2">

@@ -46,6 +46,7 @@ Architecture target optimized for low-latency Sri Lanka / Colombo traffic (**Sin
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Web Push keys for chat alerts. Generate once with `go run ./cmd/vapidkeys` and keep them stable (changing them drops every device's subscription). Leave empty to turn push off. |
 | `VAPID_SUBJECT` | `mailto:` address push services can contact, e.g. `mailto:admin@fiero.app` |
 | `FEATURE_FRIENDS` | `false` until Phase 2. Keeps "Add friend" showing "Coming soon". |
+| `INTERNAL_PROXY_SECRET` | Random string shared with the web app (`openssl rand -hex 32`); set the same value on Vercel. Lets the API rate-limit sign-in, sign-up and token refresh per browser IP. Without it, every player shares one allowance because all those calls come from the web server. |
 
 **Live chat (WebSockets).** The API serves `GET /v1/realtime` as a WebSocket. Browsers connect straight to the API, not through Vercel, so:
 - `CORS_ORIGINS` must list the web app's origin; the socket checks it.
@@ -117,6 +118,7 @@ curl -s https://api.rally.lk/health
 | --- | --- |
 | `API_BASE_URL` | `https://api.rally.lk` (server-only — never exposed to browser chunks) |
 | `NEXT_PUBLIC_APP_URL` | `https://rally.lk` |
+| `INTERNAL_PROXY_SECRET` | Same value as on the API. Server-only. |
 | `REALTIME_PUBLIC_URL` | Optional. The API origin browsers use for live chat if it differs from `API_BASE_URL` (e.g. when `API_BASE_URL` is a private address). |
 
 ### Deploy via Vercel CLI

@@ -40,9 +40,26 @@ function getSafeNextPath(raw: string | null): string | null {
 // Next.js 16 Proxy: serves the public landing page at `/` for visitors,
 // auto-redirects signed-in players from `/` / `/login` / `/register` into `/app`,
 // strictly protects all player app routes (no guest mode), and rotates JWT tokens.
+// Lets the API rate-limit token refreshes per browser IP rather than treating
+// this server as one client for everyone (see INTERNAL_PROXY_SECRET in DEPLOY.md).
+function refreshHeaders(request: NextRequest): Record<string, string> {
+  const out: Record<string, string> = { "Content-Type": "application/json" };
+  const secret = process.env.INTERNAL_PROXY_SECRET;
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip")?.trim();
+  if (secret && ip) {
+    out["X-Fiero-Proxy-Secret"] = secret;
+    out["X-Fiero-Client-IP"] = ip;
+  }
+  return out;
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const isPublicRoute = PUBLIC_ROUTES.has(pathname);
+  // Quick challenge links (/c/<code>) are opened by people who may not have an
+  // account yet; the page itself offers sign-in or sign-up.
+  const isPublicRoute = PUBLIC_ROUTES.has(pathname) || pathname.startsWith("/c/");
   const isExplicitExpired =
     pathname === "/login" && request.nextUrl.searchParams.get("expired") === "1";
 
@@ -65,13 +82,17 @@ export async function proxy(request: NextRequest) {
   let rotatedTokens: { access_token: string; refresh_token: string } | null = null;
   const clearStaleAccess = Boolean(rawAccessToken && !effectiveAccess);
   let clearStaleRefresh = false;
+  // The refresh failed for a passing reason (API down, slow or rate-limited).
+  // Keep the player's cookies and let the page show "Try again" instead of
+  // signing them out.
+  let refreshUnavailable = false;
 
   // Transparently rotate expired 15m access token using valid 14d refresh token
   if (!effectiveAccess && refreshToken) {
     try {
       const res = await fetch(`${API_BASE_URL}/v1/auth/refresh`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: refreshHeaders(request),
         body: JSON.stringify({ refresh_token: refreshToken }),
         signal: AbortSignal.timeout(2500),
       });
@@ -85,16 +106,20 @@ export async function proxy(request: NextRequest) {
         }
       } else if (res.status === 401) {
         clearStaleRefresh = true;
+      } else {
+        refreshUnavailable = true;
       }
     } catch {
-      // Backend temporarily unreachable; fall through to auth gate
+      refreshUnavailable = true;
     }
   }
 
   const hasSession = Boolean(effectiveAccess);
+  // For the sign-in gate, a refresh that failed only for now still counts as signed in.
+  const mayHaveSession = hasSession || refreshUnavailable;
 
   // Strictly block all guest access on app routes outside `/`, `/login`, and `/register`
-  if (!isPublicRoute && !hasSession) {
+  if (!isPublicRoute && !mayHaveSession) {
     const loginUrl = new URL("/login", request.url);
     const fullTarget = `${pathname}${search}`;
     if (pathname !== "/app" && getSafeNextPath(fullTarget)) {

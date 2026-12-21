@@ -45,7 +45,7 @@ export async function submitMatchResultAction(
       success: "Result submitted! Your opponent has been notified to confirm.",
     };
   } catch {
-    return { error: "Could not reach Fiero API." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 
@@ -88,7 +88,7 @@ export async function confirmMatchResultAction(
         : "Casual match result confirmed!",
     };
   } catch {
-    return { error: "Could not reach Fiero API." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 
@@ -121,7 +121,7 @@ export async function disputeMatchResultAction(
         "Match disputed. Ratings are frozen and no rating changes will occur until admin review.",
     };
   } catch {
-    return { error: "Could not reach Fiero API." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 
@@ -144,7 +144,7 @@ export async function cancelMatchAction(matchId: string): Promise<ActionState> {
     revalidatePath("/matches");
     return { success: "Match cancelled (no rating change)." };
   } catch {
-    return { error: "Could not reach Fiero API." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 
@@ -197,7 +197,7 @@ export async function generateSessionMatchesAction(
       roundNumber: data.round_number,
     };
   } catch {
-    return { error: "Could not reach Fiero API." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 

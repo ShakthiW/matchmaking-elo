@@ -67,7 +67,7 @@ export async function createTournamentAction(
       }),
     });
   } catch {
-    return { error: "Could not reach Fiero API." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 
   if (!res.ok) {
@@ -108,7 +108,7 @@ export async function registerTournamentAction(
     revalidatePath("/discover");
     return { success: "Registered! Your seed is locked in." };
   } catch {
-    return { error: "Could not reach Fiero API." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 
@@ -134,7 +134,7 @@ export async function withdrawTournamentAction(
     revalidatePath("/discover");
     return { success: "Withdrawn from tournament." };
   } catch {
-    return { error: "Could not reach Fiero API." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 
@@ -164,7 +164,7 @@ export async function startTournamentAction(
       success: `Rating-seeded ${data.bracket_size ?? ""}-draw bracket is LIVE (${data.entrants ?? 0} entrants)!`,
     };
   } catch {
-    return { error: "Could not reach Fiero API." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 
@@ -196,7 +196,7 @@ export async function walkoverTournamentMatchAction(
     revalidatePath("/matches");
     return { success: "Walkover recorded & winner advanced in the bracket!" };
   } catch {
-    return { error: "Could not reach Fiero API." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 
@@ -222,7 +222,7 @@ export async function cancelTournamentAction(
     revalidatePath("/discover");
     return { success: "Tournament cancelled." };
   } catch {
-    return { error: "Could not reach Fiero API." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 

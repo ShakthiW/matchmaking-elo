@@ -364,12 +364,12 @@ async function MatchDetailContent({
             <span className="font-extrabold text-volt flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
-                Ranked {isDoubles ? "Doubles " : ""}Rating Stakes (K={estK})
+                Rating at stake{isDoubles ? " (each player)" : ""}
               </span>
             </span>
             <span className="text-hero-fg tabular-nums">
-              {sideAShort} win: <strong>+{stakes.winDeltaA}{isDoubles ? " each" : ""}</strong> ·{" "}
-              {sideBShort} win: <strong>+{stakes.winDeltaB}{isDoubles ? " each" : ""}</strong>
+              {sideAShort} win: <strong>about +{stakes.winDeltaA}</strong> ·{" "}
+              {sideBShort} win: <strong>about +{stakes.winDeltaB}</strong>
             </span>
           </div>
         ) : null}
@@ -501,19 +501,14 @@ async function MatchDetailContent({
         />
       ) : null}
 
-      {/* Official Rating Settlement Ledger */}
+      {/* Rating changes from this match */}
       {txs.length > 0 ? (
         <section className="rally-card rounded-2xl border-court/35 p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <h2 className="text-sm font-bold flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-court shrink-0" aria-hidden="true" />
-              <span>Rating Settlement (Immutable Ledger)</span>
+              <span>Rating changes</span>
             </h2>
-            <span className="shrink-0 whitespace-nowrap text-[11px] text-muted-foreground font-mono">
-              K={txs[0].k_factor}
-              {txs[0].margin_multiplier !== 1 ? ` · ×${txs[0].margin_multiplier.toFixed(2)}` : ""} ·{" "}
-              {txs[0].algorithm_version}
-            </span>
           </div>
           <MarginNote multiplier={txs[0].margin_multiplier} />
 
@@ -537,8 +532,8 @@ async function MatchDetailContent({
                   </div>
                   <p className="text-muted-foreground tabular-nums">
                     {t.rating_before} →{" "}
-                    <strong className="text-foreground">{t.rating_after}</strong> · Expected{" "}
-                    {(t.expected_score * 100).toFixed(1)}%
+                    <strong className="text-foreground">{t.rating_after}</strong> · Win chance before the match{" "}
+                    {Math.round(t.expected_score * 100)}%
                   </p>
                 </div>
               );

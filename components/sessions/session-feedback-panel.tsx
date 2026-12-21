@@ -133,7 +133,7 @@ export function OrganizerFeedbackCard({
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold flex items-center gap-2">
           <MessageSquareHeart className="h-4 w-4 text-court" aria-hidden="true" />
-          <span>Anonymous Attendee Feedback (Host View)</span>
+          <span>Anonymous feedback from players</span>
         </h2>
         <span className="text-xs font-bold tabular-nums text-accent-amber">
           {summary.response_count > 0

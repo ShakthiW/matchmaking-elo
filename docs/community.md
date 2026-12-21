@@ -135,7 +135,7 @@ Chat isn't useful if people only see messages when the app is open, so web push 
 
 ### 5.3 Built on friends
 
-- **Challenge a friend:** one tap from their profile or the DM, pre-filled with the sport and format you usually play together.
+- **Challenge a friend:** one tap from their profile or the DM, pre-filled with the sport and format you usually play together. This reuses the quick challenge (PRD 5.3 D), which is already built: the same choices (sport, rated or casual, when, where), sent to the friend instead of shown as a QR code.
 - **Friends leaderboard:** the "Friends" view of the Ranks tab (PRD 8.1 social rankings).
 - **Friends activity** on Home: "Player 12 climbed to Club Striker", "Player 04 won the Saturday knockout". Opt-out in privacy settings.
 - **Rematch** on the result screen, available to anyone you just played, friend or not.

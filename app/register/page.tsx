@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -8,7 +9,21 @@ export const metadata: Metadata = {
   title: "Create Account",
 };
 
-export default function RegisterPage() {
+async function RegisterFormSection({
+  searchParamsPromise,
+}: {
+  searchParamsPromise: Promise<{ next?: string }>;
+}) {
+  const { next } = await searchParamsPromise;
+  const nextPath = next && next.startsWith("/") && !next.startsWith("//") ? next : undefined;
+  return <RegisterForm nextPath={nextPath} />;
+}
+
+export default function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
   return (
     <div className="w-full max-w-lg mx-auto py-4 sm:py-8 space-y-4">
       <Link
@@ -34,7 +49,9 @@ export default function RegisterPage() {
           </div>
         </div>
         <div className="p-6 sm:p-8">
-          <RegisterForm />
+          <Suspense fallback={<RegisterForm />}>
+            <RegisterFormSection searchParamsPromise={searchParams} />
+          </Suspense>
         </div>
       </div>
     </div>

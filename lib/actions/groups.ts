@@ -41,7 +41,7 @@ export async function createGroupAction(
       }),
     });
   } catch {
-    return { error: "Could not reach Fiero API." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 
   if (!res.ok) {
@@ -117,7 +117,7 @@ export async function spawnNextSessionAction(sessionId: string): Promise<ActionS
       }
     );
   } catch {
-    return { error: "Could not reach Fiero API." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 
   if (!res.ok) {

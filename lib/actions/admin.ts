@@ -38,7 +38,7 @@ export async function submitSessionFeedbackAction(
     revalidatePath(`/sessions/${sessionId}`);
     return { success: "Anonymous feedback sent to the session host. Thank you!" };
   } catch {
-    return { error: "Could not reach Fiero API." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 
@@ -70,7 +70,7 @@ export async function resolveDisputeAction(
     revalidatePath("/matches");
     return { success: `Dispute resolved (${decision}) and logged in audit trail.` };
   } catch {
-    return { error: "Backend API unreachable." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 
@@ -108,7 +108,7 @@ export async function adjustRatingAction(
       success: `Audited rating adjustment (${delta > 0 ? `+${delta}` : delta}) appended to ledger.`,
     };
   } catch {
-    return { error: "Backend API unreachable." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 
@@ -138,7 +138,7 @@ export async function updateUserStatusAction(
     revalidatePath("/admin");
     return { success: `User status updated to ${status}.` };
   } catch {
-    return { error: "Backend API unreachable." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 
@@ -161,7 +161,7 @@ export async function rebuildLeaderboardsAction(): Promise<ActionState> {
       success: `Rebuilt Redis leaderboards cleanly (${data.synced_players ?? 0} players synced).`,
     };
   } catch {
-    return { error: "Backend API unreachable." };
+    return { error: "Couldn't connect. Check your internet and try again." };
   }
 }
 

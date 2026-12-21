@@ -28,7 +28,7 @@ export default function NewSquadPage() {
 
       <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-sm">
         <p className="text-xs font-semibold uppercase tracking-wider text-court">
-          Saved Squad · Free Pilot
+          Saved squad · Free
         </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight">
           Create a badminton squad
